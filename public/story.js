@@ -820,7 +820,7 @@ const CH = [
       pvEnter(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);
       const go2 = () => { const c = issCam(); if (!c) { PV.flyTo({ lat: 30, lon: 126.6, alt: 420, az: 20, el: -27, fov: 75 }, 5000); return; }
         PV.flyTo({ ...c, el: -27, fov: 75 }, 5000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setProp("iss"); }, 4000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setFollow(() => { const q = issCam(); if (q && Math.random() < 0.01) PV.setPatch(q.lat, q.lon); return q ? { ...q } : null; }); }, 5100); PV.setPatch(c.lat, c.lon); };
-      realTime(); loadISS().then(go2); PV.note(timeChip()); },
+      realTime(); loadISS().then(go2, go2); PV.note(timeChip()); },
     extra: () => [["📺 우주정거장 생중계", openISSLive]], live: true,
     p: "땅에서 420km 위. 눈앞에 떠 있는 게 <b>국제우주정거장</b>이에요. 지금도 사람이 저 안에 살아요. 90분에 지구를 한 바퀴씩 돌아요.<br><br>여기서 지구를 본 우주인들은 비슷한 말을 남겼어요. 위에서 보니 <b>국경선이 없더라</b>, 우리가 왜 그렇게 다퉜는지 모르겠더라. 이 마음을 '조망 효과'라고 불러요." },
   { t: "멀어지는 지구", pv: true, alt: 30000, liveAlt: "지구에서", go(){
