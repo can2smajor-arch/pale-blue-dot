@@ -167,11 +167,12 @@ function voyPos(key, ms){
   const v = VOY[key], r = v.au0 + v.rate * (ms - Date.UTC(2025,0,1)) / (YR*1000);
   return { x: r*Math.cos(v.lat*D2R)*Math.cos(v.lon*D2R), y: r*Math.cos(v.lat*D2R)*Math.sin(v.lon*D2R), z: r*Math.sin(v.lat*D2R), r };
 }
-// 적경·적위 → 황도좌표 (태양계 지도와 같은 방향으로 놓기)
+// 적경·적위 → 은하좌표 (별·은하는 은하 원반을 위에서 내려다보는 방향으로 놓기)
+// 황도 기준으로 놓으면 남쪽 황극 근처에 있는 대마젤란 은하가 태양 바로 옆으로 겹쳐 보였음
 function eqToPos(raH, decD, ly){
-  const a = raH*15*D2R, d = decD*D2R, e = 23.4393*D2R;
-  const b = Math.asin(Math.sin(d)*Math.cos(e) - Math.cos(d)*Math.sin(e)*Math.sin(a));
-  const l = Math.atan2(Math.sin(a)*Math.cos(e) + Math.tan(d)*Math.sin(e), Math.cos(a));
+  const a = raH*15*D2R, d = decD*D2R, aG = 192.85948*D2R, dG = 27.12825*D2R, lN = 122.93192*D2R;
+  const b = Math.asin(Math.sin(d)*Math.sin(dG) + Math.cos(d)*Math.cos(dG)*Math.cos(a - aG));
+  const l = lN - Math.atan2(Math.cos(d)*Math.sin(a - aG), Math.sin(d)*Math.cos(dG) - Math.cos(d)*Math.sin(dG)*Math.cos(a - aG));
   const r = ly * LY_AU;
   return { x: r*Math.cos(b)*Math.cos(l), y: r*Math.cos(b)*Math.sin(l), z: r*Math.sin(b) };
 }
