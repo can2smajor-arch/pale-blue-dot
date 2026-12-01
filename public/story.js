@@ -647,8 +647,11 @@ const fmtLyOrKm = au => fmtDist(au);
 
 // ───────── 사람 눈높이 장면 (view.js) ─────────
 const ISLANDS = [["노화도", 34.19, 126.575, 0.25], ["보길도", 34.143, 126.55, 0.3], ["소안도", 34.16, 126.655, 0.25], ["땅끝", 34.298, 126.527, 0.12],
-  ["넙도", 34.198, 126.49, 0.1], ["완도", 34.31, 126.75, 0.2], ["횡간도", 34.275, 126.57, 0.1], ["해남", 34.36, 126.56, 0.3]];
-const islandMarks = () => ISLANDS.map(([label, lat, lon, alt]) => ({ label, lat, lon, alt, maxAlt: 25, maxDist: 60 }));
+  ["넙도", 34.198, 126.49, 0.1], ["완도", 34.31, 126.75, 0.2], ["횡간도", 34.275, 126.57, 0.1], ["해남", 34.36, 126.56, 0.3],
+  // 하늘 높이(1km 위)에서만 이름이 뜨는 먼 섬들
+  ["신지도", 34.335, 126.83, 0.15, 1], ["고금도", 34.385, 126.80, 0.15, 1], ["약산도", 34.40, 126.90, 0.15, 1], ["청산도", 34.18, 126.875, 0.2, 1],
+  ["생일도", 34.315, 126.975, 0.15, 1], ["금일도", 34.335, 127.03, 0.15, 1]];
+const islandMarks = () => ISLANDS.map(([label, lat, lon, alt, minAlt]) => ({ label, lat, lon, alt, minAlt, maxAlt: 25, maxDist: minAlt ? 90 : 60 }));
 let pvTimer = null, pvPlanes = [], pvPlaneT = 0;
 const kstStr = ms => { const d = new Date(ms + 9 * 3600000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const HERE = { lat: 34.2, lon: 126.6, alt: 0.01 };
@@ -794,12 +797,12 @@ const CH = [
     extra: () => [...dayBtn()],
     p: "아파트 100층 높이. 갈매기에게는 평범한 출근길이에요. 노화도와 보길도 사이 바다에 네모난 점들이 보이나요? <b>전복 양식장</b>이에요. 땅에 있을 땐 저 바다 한 칸, 밭 한 뙈기가 그렇게 크고 중요했는데, 겨우 350m 올라왔을 뿐인데 벌써 작아 보여요." },
   { t: "비행기 창가 자리", pv: true, alt: 10.5, liveAlt: "바다 위", go(){
-      pvEnter(); dayTime(); setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setProp("plane"); }, 4500); PV.flyTo({ lat: 34.40, lon: 126.40, alt: 10.5, az: 150, el: -11, fov: 70 }, 6000);
+      pvEnter(); dayTime(); setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setProp("plane"); }, 4500); PV.flyTo({ lat: 34.50, lon: 127.02, alt: 10.5, az: 216, el: -27, fov: 74 }, 6000);
       loadPvPlanes(); let k = 0;
       const upd = () => { PV.setMarkers([...islandMarks(), ...pvPlaneMarks()]); if (++k % 15 === 0) loadPvPlanes(); }; upd(); pvTimer = setInterval(upd, 1000);
       PV.note(timeChip() + "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요"); },
     extra: () => [...dayBtn(), ["📡 레이더로 보기", () => $("layer").classList.contains("show") ? closeLayers() : openMap("planes")]],
-    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 방금까지 전부였던 섬이 손톱만 해졌어요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요. 저마다 수백 명의 하루를 싣고요." },
+    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창 아래로 <b>완도의 섬들</b>이 한눈에 들어와요. 약산도·고금도·신지도·완도, 그 너머 청산도, 맨 끝에 노화도·보길도·소안도. 방금까지 전부였던 섬이 손톱만 해졌어요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요. 저마다 수백 명의 하루를 싣고요." },
   { t: "달맞이", pv: true, alt: 384400, altNote: "달까지", go(){ pvEnter(); moonScene(moonMode); },
     extra: () => [
       ...(moonMode !== "scope" ? [["🔭 망원경으로 당겨 보기", () => { moonMode = "scope"; show(cur); }]] : [["🌕 다시 바다에서 보기", () => { moonMode = "rise"; show(cur); }]]),

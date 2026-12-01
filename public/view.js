@@ -3,7 +3,13 @@
 // 해·달·별은 지금 이 시각의 실제 방향, 섬은 실제 해안선(높이는 섬 크기로 어림한 값).
 (() => {
 const R = 6371, D2R = Math.PI / 180;
-const REG = { lat0: 33.95, lat1: 34.45, lon0: 126.30, lon1: 126.95 };
+const REG = { lat0: 33.95, lat1: 34.52, lon0: 126.30, lon1: 127.12 };   // 완도군 전체 (노화·보길·소안 ~ 금일·생일·약산·고금)
+const OLDREG = { lat0: 33.95, lat1: 34.45, lon0: 126.30, lon1: 126.95 };  // view/nohwa-1024.png 이 덮는 범위
+// 옛 범위 그림을 새 범위 캔버스의 제자리에 놓기
+function regCanvas(im, N){ const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d", { willReadFrequently: true });
+  const x = (OLDREG.lon0 - REG.lon0) / (REG.lon1 - REG.lon0) * N, w = (OLDREG.lon1 - OLDREG.lon0) / (REG.lon1 - REG.lon0) * N,
+        y = (REG.lat1 - OLDREG.lat1) / (REG.lat1 - REG.lat0) * N, h = (OLDREG.lat1 - OLDREG.lat0) / (REG.lat1 - REG.lat0) * N;
+  g.drawImage(im, x, y, w, h); return { c, g }; }
 REG.clat = (REG.lat0 + REG.lat1) / 2; REG.clon = (REG.lon0 + REG.lon1) / 2;
 REG.w = (REG.lon1 - REG.lon0) * 111.32 * Math.cos(REG.clat * D2R); REG.h = (REG.lat1 - REG.lat0) * 111.32;
 
@@ -256,7 +262,7 @@ function makeTex(unitIdx, url, wrap){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => { gl.activeTexture(gl.TEXTURE0 + unitIdx); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); res(true); };
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, /nohwa-1024/.test(url) ? regCanvas(im, 1024).c : im); res(true); };
     im.onerror = () => res(false); im.src = url;
   });
 }
@@ -327,9 +333,9 @@ async function loadReal(){
   try {
     const m = await mosaic("dem", 11), base = await loadImg("view/nohwa-1024.png");
     if (m && base){
-      const N = 1024, src = m.g.getImageData(0, 0, m.c.width, m.c.height), W = m.c.width, H = m.c.height, D = src.data;
+      const N = 1280, src = m.g.getImageData(0, 0, m.c.width, m.c.height), W = m.c.width, H = m.c.height, D = src.data;
       const hgt = (x, y) => { x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(H - 1, y)); const k = (y * W + x) * 4; return D[k] * 256 + D[k + 1] + D[k + 2] / 256 - 32768; };
-      const o = document.createElement("canvas"); o.width = o.height = N; const g = o.getContext("2d", { willReadFrequently: true }); g.drawImage(base, 0, 0, N, N);
+      const { c: o, g } = regCanvas(base, N);
       const im = g.getImageData(0, 0, N, N), P = im.data; let top = 0;
       for (let j = 0; j < N; j++){ const fy = m.py(REG.lat1 - (j + 0.5) / N * (REG.lat1 - REG.lat0)) - 0.5, y0 = Math.floor(fy), ty = fy - y0;
         for (let i = 0; i < N; i++){ const fx = m.px(REG.lon0 + (i + 0.5) / N * (REG.lon1 - REG.lon0)) - 0.5, x0 = Math.floor(fx), tx = fx - x0;
@@ -452,7 +458,7 @@ function drawProps(g, t){
     }
   } else if (prop === "plane"){
     // 옆을 나란히 나는 여객기와 비행운
-    const px = W * (0.60 + Math.sin(t * 0.11) * 0.05), py = H * (0.27 + Math.sin(t * 0.17) * 0.012), s = 0.62;
+    const px = W * (0.60 + Math.sin(t * 0.11) * 0.05), py = H * (0.13 + Math.sin(t * 0.17) * 0.010), s = 0.55;
     const tr = g.createLinearGradient(px - 300, 0, px - 20, 0); tr.addColorStop(0, "#ffffff00"); tr.addColorStop(1, "#ffffffb0");
     g.strokeStyle = tr; g.lineWidth = 3; g.beginPath(); g.moveTo(px - 300, py + 9); g.lineTo(px - 26 * s, py + 5); g.moveTo(px - 300, py + 15); g.lineTo(px - 26 * s, py + 9); g.stroke();
     g.save(); g.translate(px, py); g.scale(s, s);
@@ -463,11 +469,11 @@ function drawProps(g, t){
     g.fillStyle = "#3b4a5e"; for (let i = 0; i < 14; i++) g.fillRect(-40 + i * 6.4, -4, 3, 3); g.beginPath(); g.moveTo(62, -5); g.lineTo(72, -2); g.lineTo(62, -1); g.fill();
     g.restore();
     // 내 창가 자리의 날개
-    const wy = H * 0.50 + Math.sin(t * 0.8) * 3;
+    const wy = H * 0.58 + Math.sin(t * 0.8) * 3, k = 0.42;   // 날개는 왼쪽 아래 구석에 — 아래 섬들을 가리지 않게
     const wg = g.createLinearGradient(0, wy - 40, 0, wy + 120); wg.addColorStop(0, "#e9edf2"); wg.addColorStop(1, "#8f98a4");
-    g.fillStyle = wg; g.beginPath(); g.moveTo(-10, wy + 36); g.lineTo(W * 0.80, wy - 20); g.lineTo(W * 0.86, wy - 62); g.lineTo(W * 0.895, wy - 60); g.lineTo(W * 0.885, wy - 6); g.lineTo(W * 0.5, wy + 70); g.lineTo(-10, wy + 150); g.fill();
-    g.strokeStyle = "#6f7885"; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, wy + 80); g.lineTo(W * 0.84, wy - 8); g.moveTo(W * 0.3, wy + 20); g.lineTo(W * 0.36, wy + 92); g.stroke();
-    g.fillStyle = "#2f6fd0"; g.beginPath(); g.moveTo(W * 0.86, wy - 62); g.lineTo(W * 0.895, wy - 60); g.lineTo(W * 0.891, wy - 38); g.lineTo(W * 0.852, wy - 40); g.fill();
+    g.fillStyle = wg; g.beginPath(); g.moveTo(-10, wy + 36); g.lineTo(W * 0.80 * k, wy - 20); g.lineTo(W * 0.86 * k, wy - 62); g.lineTo(W * 0.895 * k, wy - 60); g.lineTo(W * 0.885 * k, wy - 6); g.lineTo(W * 0.5 * k, wy + 70); g.lineTo(-10, wy + 150); g.fill();
+    g.strokeStyle = "#6f7885"; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, wy + 80); g.lineTo(W * 0.84 * k, wy - 8); g.moveTo(W * 0.3 * k, wy + 20); g.lineTo(W * 0.36 * k, wy + 92); g.stroke();
+    g.fillStyle = "#2f6fd0"; g.beginPath(); g.moveTo(W * 0.86 * k, wy - 62); g.lineTo(W * 0.895 * k, wy - 60); g.lineTo(W * 0.891 * k, wy - 38); g.lineTo(W * 0.852 * k, wy - 40); g.fill();
   } else if (prop === "iss"){
     const cx = W * 0.5 + Math.sin(t * 0.13) * 10, cy = H * 0.22 + Math.sin(t * 0.19) * 6;
     g.translate(cx, cy); g.rotate(-0.22 + Math.sin(t * 0.07) * 0.03); const s = Math.min(1.25, W / 400); g.scale(s, s);
@@ -497,6 +503,7 @@ function drawOverlay(c, A){
     } else if (m.dir === "moon") P = A.moon; else if (m.dir === "sun") P = add(c.pos, mul(A.sun, 1e7));
     else P = ecef(m.lat, m.lon, m.alt || 0);
     if (m.maxAlt && c.alt > m.maxAlt) continue;
+    if (m.minAlt && c.alt < m.minAlt) continue;
     const dist = len(sub(P, c.pos)); if (m.maxDist && dist > m.maxDist) continue;
     if (!m.dir && !m.sel && hidden(c, P)) continue;
     const s = project(c, P); if (!s) continue;
