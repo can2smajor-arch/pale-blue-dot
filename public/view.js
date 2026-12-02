@@ -212,7 +212,7 @@ void main(){
     vec3 sk = skyCol(o, d, tE, air, hz, hc);
     if (tE > 0.0){
       vec3 n = normalize(o + d * tE);
-      col = mix(earthSurf(n, d, uH) * 1.25, hc, hz * mix(1.0, 0.6, smoothstep(30.0, 200.0, uH)));
+      col = mix(earthSurf(n, d, uH) * 1.25, hc, hz * mix(1.0, 0.22, smoothstep(30.0, 300.0, uH)));   // 높이 올라갈수록 뿌연 기운 줄이기
     } else {
       col = sk;
       float vis = 1.0 - smoothstep(0.02, 0.25, dot(sk, vec3(0.3, 0.5, 0.2)));
