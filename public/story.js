@@ -22,6 +22,9 @@ const css = `
 #story .st-dots i.on{background:var(--acc);width:16px;border-radius:3px}
 #story .st-x{position:absolute;right:12px;top:8px;background:none;border:none;color:var(--dim);font-size:20px}
 #story .st-snd{position:absolute;right:46px;top:9px;background:none;border:none;color:var(--dim);font-size:17px}
+#story .st-fold{position:absolute;right:80px;top:8px;background:#ffffff14;border:1px solid #ffffff26;border-radius:999px;color:#dfe6f3;font-size:12px;padding:3px 10px}
+#story.fold .st-p,#story.fold .st-live,#story.fold .st-extra{display:none}
+#story.fold{background:linear-gradient(#060b1a00,#060b1a99 40%)}
 #share{position:fixed;inset:0;z-index:20;background:#000c;display:none;align-items:center;justify-content:center}
 #share.show{display:flex}
 #share .sh-in{background:#0b1020;border:1px solid #ffffff22;border-radius:18px;padding:18px 18px 14px;width:min(340px,88vw);text-align:center;color:#e9edf8}
@@ -116,7 +119,7 @@ document.body.insertAdjacentHTML("beforeend", `
 <div id="layer"><div id="map"></div><div class="radar" id="radar"></div><div id="mapNote"></div><div id="cams"></div></div>
 <div id="pbd"><canvas id="pbdc"></canvas></div><div id="mile"></div>
 <div id="photo"><div class="ph-load" id="phLoad"></div><img id="phImg" alt=""><div class="ph-shade"></div><div class="ph-cap" id="phCap"></div></div>
-<div id="story"><button class="st-x" id="stX" aria-label="이야기 끝내기">×</button><button class="st-snd" id="stSnd" aria-label="소리 켜기/끄기"></button>
+<div id="story"><button class="st-x" id="stX" aria-label="이야기 끝내기">×</button><button class="st-snd" id="stSnd" aria-label="소리 켜기/끄기"></button><button class="st-fold" id="stFold" aria-label="글 접기/펴기"></button>
   <div class="st-alt" id="stAlt"></div><div class="st-t" id="stT"></div><div class="st-p" id="stP"></div><div class="st-live" id="stLive"></div>
   <div class="st-extra" id="stExtra"></div>
   <div class="st-row"><button id="stPrev">◀</button><button class="st-next" id="stNext">다음 ▶</button></div>
@@ -884,6 +887,7 @@ function typeOut(el){
 function live(html){ const el = $("stLive"); el.innerHTML = html; el.classList.toggle("show", !!html); }
 function show(i){
   i = Math.max(0, Math.min(CH.length - 1, i)); cur = i; const c = CH[i];
+  $("story").classList.remove("fold"); foldUI();
   $("stT").textContent = `${i + 1} / ${CH.length} · ${c.t}`;
   $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; $("stP").scrollTop = 0; typeOut($("stP"));
   $("stPrev").disabled = i === 0; $("stNext").textContent = c.last ? "처음으로 ↺" : "다음 ▶";
@@ -920,6 +924,8 @@ function updateISSLive(){
   live(`🛰️ 지금 위치 <b>${lat}, ${lon}</b> · 고도 <b>${Math.round(p.alt)}km</b> · 초속 <b>${p.speed.toFixed(2)}km</b><br>노화도에서 땅 위로 <b>${Math.round(dk).toLocaleString("ko-KR")}km</b> 떨어진 곳 위를 지나는 중<br><small style="color:#8b95ad">궤도 데이터: ${issInfo.source}</small>`);
 }
 $("stNext").onclick = () => cur === CH.length - 1 ? show(0) : show(cur + 1);
+function foldUI(){ const s = $("story"), b = $("stFold"); if (b) b.textContent = s.classList.contains("fold") ? "▴ 글 보기" : "▾ 글 접기"; window.dispatchEvent(new Event("resize")); }
+$("stFold").onclick = () => { $("story").classList.toggle("fold"); foldUI(); };
 $("stPrev").onclick = () => show(cur - 1);
 $("stX").onclick = endStory;
 $("stSnd").onclick = () => { if (!window.SND) return; SND.start(); SND.setMuted(!SND.muted); sndBtn(); };

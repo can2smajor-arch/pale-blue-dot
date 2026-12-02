@@ -42,9 +42,12 @@ function frame(ts){
   if (!on) return; raf = requestAnimationFrame(frame);
   const t = (ts - t0) / 1000 + 40;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = "source-over"; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  // 글 상자에 가리지 않는 영역(제목 아래 ~ 글 상자 위)에 맞춰 그림
+  const st = document.getElementById("story"), stTop = st && st.classList.contains("show") ? st.getBoundingClientRect().top : H;
+  const visTop = Math.min(H * 0.16, 120), visH = Math.max(H * 0.28, Math.min(H, stTop + 40) - visTop);
   // 카메라: 태양을 따라가며 천천히 둘레를 돎
   const S = sunAt(t), yaw = 0.42 + Math.sin(t * 0.07) * 0.5, pitch = 0.26 + Math.sin(t * 0.045 + 1) * 0.14, dist = 640 + Math.sin(t * 0.05) * 150;
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), f = Math.min(W, H) * 1.5, cx0 = W * 0.5, cy0 = H * 0.42;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), f = Math.min(W, visH) * 1.5, cx0 = W * 0.5, cy0 = visTop + (visH) * 0.5;
   const proj = q => { const x = q[0] - S[0] + 110, y = q[1] - S[1], z = q[2] - S[2];
     const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp + dist;
     if (z2 < 40) return null; const k = f / z2; return [cx0 + x1 * k, cy0 - y2 * k, k]; };
