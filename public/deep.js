@@ -253,7 +253,7 @@ function init(){
   document.head.appendChild(st);
   const ph = document.getElementById("photo");
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
-  renderer.domElement.id = "ds"; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.domElement.id = "ds"; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
   document.body.insertBefore(renderer.domElement, ph || null);
   const lab = document.createElement("div"); lab.id = "dsLabels"; document.body.insertBefore(lab, ph || null);
   cam = new THREE.PerspectiveCamera(55, 1, 0.01, 1e7);

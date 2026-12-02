@@ -242,8 +242,9 @@ void main(){
       }
     }
   }
-  col = 1.0 - exp(-col * 1.5);                                   // 부드러운 노출
-  col = mix(col, col * col * (3.0 - 2.0 * col), 0.35);            // 대비 조금
+  col = 1.0 - exp(-col * 2.0);                                   // 노출 (밝게)
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.2);             // 대비 조금
+  col = col * 0.96 + vec3(0.012, 0.018, 0.032);                   // 가장 어두운 곳도 짙은 남색으로
   col += (hash(q * 913.0 + uT) - 0.5) / 255.0;                    // 색 띠 방지
   gl_FragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(0.92)), 1.0);
 }`;
@@ -435,7 +436,7 @@ function hidden(c, P){   // 지구에 가려지나
   if (h < 0) return false; const t = -b - Math.sqrt(h); return t > 0 && t < L;
 }
 // ── 눈앞의 것들: 배 난간, 갈매기, 비행기 날개와 옆을 나는 여객기, 우주정거장 ──
-let prop = null, propT0 = 0, propLight = 1, propWarm = 0;
+let prop = null, propT0 = 0, propLight = 1, propWarm = 0, propSunC = [0.6, 0.5, 0.6], propEarthC = [0, -1, 0];
 function drawProps(g, t){
   if (!prop) return; const W = innerWidth, H = innerHeight, a = Math.min(1, (performance.now() - propT0) / 1200);
   g.save(); g.globalAlpha = a; if (prop !== "iss") g.filter = `brightness(${propLight.toFixed(2)}) sepia(${(propWarm * 0.6).toFixed(2)})`;
@@ -474,6 +475,10 @@ function drawProps(g, t){
     g.fillStyle = wg; g.beginPath(); g.moveTo(-10, wy + 36); g.lineTo(W * 0.80 * k, wy - 20); g.lineTo(W * 0.86 * k, wy - 62); g.lineTo(W * 0.895 * k, wy - 60); g.lineTo(W * 0.885 * k, wy - 6); g.lineTo(W * 0.5 * k, wy + 70); g.lineTo(-10, wy + 150); g.fill();
     g.strokeStyle = "#6f7885"; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, wy + 80); g.lineTo(W * 0.84 * k, wy - 8); g.moveTo(W * 0.3 * k, wy + 20); g.lineTo(W * 0.36 * k, wy + 92); g.stroke();
     g.fillStyle = "#2f6fd0"; g.beginPath(); g.moveTo(W * 0.86 * k, wy - 62); g.lineTo(W * 0.895 * k, wy - 60); g.lineTo(W * 0.891 * k, wy - 38); g.lineTo(W * 0.852 * k, wy - 40); g.fill();
+  } else if (prop === "iss" && window.ISS3D && !ISS3D.failed){
+    // NASA ISS 3D 모형 (iss3d.js) — 실제 해의 방향으로 비춤
+    const c3 = ISS3D.render(W, H, t, propSunC, propEarthC, propLight);
+    if (c3) g.drawImage(c3, 0, 0, W, H);
   } else if (prop === "iss"){
     const cx = W * 0.5 + Math.sin(t * 0.13) * 10, cy = H * 0.22 + Math.sin(t * 0.19) * 6;
     g.translate(cx, cy); g.rotate(-0.22 + Math.sin(t * 0.07) * 0.03); const s = Math.min(1.25, W / 400); g.scale(s, s);
@@ -519,6 +524,7 @@ function drawOverlay(c, A){
     g.lineWidth = 3; g.strokeStyle = "#000a"; g.strokeText(m.label, tx, ty); g.fillStyle = "#fff"; g.fillText(m.label, tx, ty);
     if (m.sub){ g.font = "11px sans-serif"; g.strokeText(m.sub, tx, ty + 14); g.fillStyle = "#cfd8ea"; g.fillText(m.sub, tx, ty + 14); g.font = "600 12px sans-serif"; }
   }
+  { const cc = v => [dot(v, c.Rt), dot(v, c.Cu), -dot(v, c.F)]; propSunC = cc(A.sun); propEarthC = cc(mul(c.up, -1)); }
   { const su = dot(c.up, A.sun); propLight = Math.max(0.1, Math.min(1, (su + 0.06) / 0.32)); propWarm = Math.max(0, Math.min(1, 1 - su / 0.2)) * (su > -0.05 ? 1 : 0); }
   drawProps(g, performance.now() / 1000);
 }

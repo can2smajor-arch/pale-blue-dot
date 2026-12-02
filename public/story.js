@@ -6,10 +6,10 @@ const NOHWA = { lat: 34.19, lon: 126.57 };
 // ───────── 화면 요소 ─────────
 const css = `
 #story{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
-  background:linear-gradient(#02030a00,#02030aee 22%);display:none}
+  background:linear-gradient(#060b1a00,#060b1aa8 24%,#060b1ac4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;text-shadow:0 1px 3px #000c}
 #story.show{display:block}
 #story .st-t{font-size:13px;color:var(--acc);font-weight:800;letter-spacing:-.2px}
-#story .st-p{font-size:14.5px;line-height:1.65;color:#e9edf8;margin-top:6px;max-height:34vh;overflow-y:auto;word-break:keep-all}
+#story .st-p{font-size:14.5px;line-height:1.65;color:#f3f6fc;margin-top:6px;max-height:30vh;overflow-y:auto;word-break:keep-all}
 #story .st-p b{color:var(--acc)}
 #story .st-live{margin-top:8px;font-size:12.5px;color:#cfd6ea;background:#ffffff0d;border-radius:10px;padding:8px 10px;line-height:1.6;display:none}
 #story .st-live.show{display:block}
@@ -774,6 +774,14 @@ function jumpButton(which){
     if (off != null){ PV.setTimeOffset(off); show(cur); } }];
 }
 let issFollowOn = false;
+// 우주정거장이 지금 지구의 밤쪽 위에 있으면, 다음에 낮쪽(햇빛 받는 땅) 위로 들어가는 때로 옮겨요
+function issDayTime(){
+  PV.setTimeOffset(0); if (wantNight || !satrec) return;
+  const lit = ms => { const a = issAt(new Date(ms)); return a && bodyAzel({ lat: a.lat, lon: a.lon, alt: 0.01 }, "sun", ms).el > 12; };
+  const now = Date.now(); if (lit(now)) return;
+  for (let m = 1; m <= 100; m++) if (lit(now + m * 60000)){ PV.setTimeOffset((m + 4) * 60000); break; }
+  if (PV.timeOffset){ PV.note(timeChip()); const ex = $("stExtra"); if (ex && CH[cur].t === "우주정거장 창밖"){ const [label, fn] = dayButton(); const b = document.createElement("button"); b.textContent = label; b.onclick = fn; ex.appendChild(b); } }
+}
 function issCam(){
   const t = new Date(PV.now()), a = issAt(t), b = issAt(new Date(t.getTime() + 20000));
   if (!a || !b) return null;
@@ -820,17 +828,17 @@ const CH = [
       ? "우주정거장 높이에서 보는 해돋이예요. 지구 가장자리에 걸린 얇은 공기층이 먼저 붉게, 이어 파랗게 빛나요. 우주인들은 이 장면을 <b>하루에 열여섯 번</b> 봐요. 지구를 감싼 공기는 사과 껍질보다도 얇아요."
       : `${sunMode === "rise" ? "노화도 앞바다의 해돋이" : "노화도 앞바다의 해넘이"}예요. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건, 낮게 깔려 오는 빛이 공기를 수백 km나 지나오는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 같은 해를 지금 이 순간 지구 어딘가에서는 한낮으로 보고 있어요.` },
   { t: "우주정거장 창밖", pv: true, alt: 420, liveAlt: "땅에서", photo: "iss", photoLater: true, go(){
-      pvEnter(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);
-      const go2 = () => { const c = issCam(); if (!c) { PV.flyTo({ lat: 30, lon: 126.6, alt: 420, az: 20, el: -27, fov: 75 }, 5000); return; }
+      pvEnter(); if (window.ISS3D) ISS3D.warm(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);
+      const go2 = () => { const c = issCam(); if (!c) { PV.flyTo({ lat: 30, lon: 126.6, alt: 420, az: 20, el: -27, fov: 75 }, 5000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setProp("iss"); }, 4000); return; }
         PV.flyTo({ ...c, el: -27, fov: 75 }, 5000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setProp("iss"); }, 4000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setFollow(() => { const q = issCam(); if (q && Math.random() < 0.01) PV.setPatch(q.lat, q.lon); return q ? { ...q } : null; }); }, 5100); PV.setPatch(c.lat, c.lon); };
-      realTime(); loadISS().then(go2, go2); PV.note(timeChip()); },
+      realTime(); loadISS().then(() => { issDayTime(); go2(); }, go2); PV.note(timeChip()); },
     extra: () => [["📺 우주정거장 생중계", openISSLive]], live: true,
     p: "땅에서 420km 위. 눈앞에 떠 있는 게 <b>국제우주정거장</b>이에요. 지금도 사람이 저 안에 살아요. 90분에 지구를 한 바퀴씩 돌아요.<br><br>여기서 지구를 본 우주인들은 비슷한 말을 남겼어요. 위에서 보니 <b>국경선이 없더라</b>, 우리가 왜 그렇게 다퉜는지 모르겠더라. 이 마음을 '조망 효과'라고 불러요." },
   { t: "멀어지는 지구", pv: true, alt: 30000, liveAlt: "지구에서", go(){
-      realTime(); PV.setPatch(34, 127);
+      dayTime(); PV.setPatch(34, 127);
       pvEnter(); PV.set({ lat: 30, lon: 126.6, alt: 1500, az: 0, el: -89.9, fov: 60 });
       PV.flyTo({ lat: 30, lon: 126.6, alt: 30000, az: 0, el: -89.9, fov: 44 }, 12000);
-      PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 8, color: "#ffb347", maxAlt: 60000 }, { dir: "moon", kind: "ring", label: "달", r: 10, color: "#cfd8ea" }]); PV.note(""); },
+      PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 8, color: "#ffb347", maxAlt: 60000 }, { dir: "moon", kind: "ring", label: "달", r: 10, color: "#cfd8ea" }]); PV.note(timeChip()); },
     extra: () => [["🌙 달 거리까지 더 멀리", () => PV.flyTo({ alt: 380000, fov: 28 }, 12000)], ["🌍 다시 가까이", () => PV.flyTo({ alt: 30000, fov: 44 }, 8000)]],
     p: "한반도 위의 구름은 <b>어제 위성이 실제로 찍은 구름</b>이에요. 멀어질수록 바다도 섬도 나라도 하나의 <b>둥근 공</b>이 돼요. 달 거리에서 지구는 팔을 뻗은 엄지손톱보다 작아요. 국경선은 어디에도 없어요." },
   { t: "토성 곁에서", ds: "saturn", alt: 1.4e9, altNote: "지구에서", photo: "saturn", photoLater: true, go(){ dsEnter("saturn"); },
