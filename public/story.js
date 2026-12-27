@@ -776,10 +776,10 @@ function jumpButton(which){
     const from = { lat: 34.2, lon: 126.6, alt: 35 }, off = findTime(ms => bodyAzel(from, which, ms).el > 20);
     if (off != null){ PV.setTimeOffset(off); show(cur); } }];
 }
-// 비행기 창가에서 보는 해 질 녘: 해가 서쪽 하늘 5~7.5°에 걸려 섬들이 금빛으로 보이는 때로
+// 비행기 창가에서 보는 해 질 녘: 해가 서쪽 하늘 3~5°에 걸린 때로
 function planeSunset(pt){
   PV.setTimeOffset(0); if (wantNight) return bodyAzel(pt, "sun");
-  const t0 = Date.now(), ok = ms => { const b = bodyAzel(pt, "sun", ms); return b.az > 180 && b.el > 5 && b.el < 7.5 && bodyAzel(pt, "sun", ms + 120000).el < b.el; };
+  const t0 = Date.now(), ok = ms => { const b = bodyAzel(pt, "sun", ms); return b.az > 180 && b.el > 3 && b.el < 5 && bodyAzel(pt, "sun", ms + 120000).el < b.el; };
   if (!ok(t0)) for (let m = 2; m < 36 * 60; m += 2) if (ok(t0 + m * 60000)){ PV.setTimeOffset(m * 60000); break; }
   return bodyAzel(pt, "sun");
 }
@@ -831,15 +831,22 @@ const CH = [
     extra: () => [...dayBtn()],
     p: "아파트 100층 높이. 갈매기에게는 평범한 출근길이에요. 노화도와 보길도 사이 바다에 네모난 점들이 보이나요? <b>전복 양식장</b>이에요. 땅에 있을 땐 저 바다 한 칸, 밭 한 뙈기가 그렇게 크고 중요했는데, 겨우 350m 올라왔을 뿐인데 벌써 작아 보여요." },
   { t: "비행기 창가 자리", pv: true, alt: 10.5, liveAlt: "바다 위", go(){
-      pvEnter(); issMode = "iss"; const pt = { lat: 34.33, lon: 126.69, alt: 10.5 }, s = planeSunset(pt);   // 완도 서쪽 하늘 — 노화도·보길도를 가까이 내려다봄
+      pvEnter(); issMode = "iss"; const pt = { lat: 34.40, lon: 126.72, alt: 10.5 }, s = planeSunset(pt);   // 완도 북서쪽 하늘
       setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setProp("plane"); }, 4500);
-      PV.flyTo({ ...pt, az: wantNight ? 214 : Math.max(206, Math.min(228, s.az - 18)), el: -40, fov: 80 }, 6000);   // 섬들이 글 상자 위로 오게 내려다봄
+      // 창밖을 천천히 둘러봄: 지는 해 → 노화도·보길도 → 소안도 → 완도·청산도 → 신지도·고금도 → 다시 처음
+      const K = [[s.az - 8, -22, 6, 6], [212, -40, 6, 5], [190, -40, 6, 6], [158, -58, 7, 6], [115, -62, 6, 7]];   // [방위, 고도, 머무는 초, 넘어가는 초]
+      const t0 = performance.now() + 6000, tot = K.reduce((a, k) => a + k[2] + k[3], 0), ez = x => x < 0.5 ? 2*x*x : 1 - (-2*x + 2) ** 2 / 2;
+      const path = () => { let e = ((performance.now() - t0) / 1000) % tot; if (e < 0) e = 0;
+        for (let i = 0; i < K.length; i++){ const a = K[i], b = K[(i + 1) % K.length]; if (e < a[2]) return { az: a[0], el: a[1] }; e -= a[2];
+          if (e < a[3]){ const f = ez(e / a[3]); return { az: a[0] + (b[0] - a[0]) * f, el: a[1] + (b[1] - a[1]) * f }; } e -= a[3]; } return { az: K[0][0], el: K[0][1] }; };
+      PV.flyTo({ ...pt, az: K[0][0], el: K[0][1], fov: 84 }, 6000);
+      setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setFollow(path); }, 6100);
       loadPvPlanes(); let k = 0;
       const upd = () => { PV.setMarkers([...islandMarks(), ...pvPlaneMarks()]); if (++k % 15 === 0) loadPvPlanes(); }; upd(); pvTimer = setInterval(upd, 1000);
       PV.note(timeChip() + (wantNight ? "" : "<br>🌇 구름 위 해넘이 시각으로 맞췄어요") + "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요"); },
     photo: "sun", photoLater: true,
     extra: () => [...dayBtn(), ["📡 레이더로 보기", () => $("layer").classList.contains("show") ? closeLayers() : openMap("planes")]],
-    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창 아래로 <b>노화도와 보길도</b>, 그 둘레의 작은 섬들이 내려다보여요. 방금까지 전부였던 섬이 손톱만 해졌어요.<br><br>창밖 서쪽으로 <b>해가 져요</b>. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건 낮게 깔려 오는 빛이 공기를 수백 km 지나는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요." },
+    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창밖을 천천히 둘러보면 <b>완도의 섬들</b>이 차례로 지나가요. 노화도·보길도·소안도, 완도와 청산도, 신지도와 고금도. 방금까지 전부였던 섬이 손톱만 해졌어요.<br><br>창밖 서쪽으로 <b>해가 져요</b>. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건 낮게 깔려 오는 빛이 공기를 수백 km 지나는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요." },
   { t: "우주정거장 창밖", pv: true, alt: 420, liveAlt: "땅에서", photo: "iss", photoLater: true, go(){
       pvEnter(); if (issMode === "rise"){ sunScene("orbit"); PV.setMarkers([]); return; }
       if (window.ISS3D) ISS3D.warm(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);

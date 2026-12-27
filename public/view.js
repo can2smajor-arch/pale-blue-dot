@@ -328,6 +328,7 @@ async function loadReal(){
       const sx = m.px(REG.lon0), sw = m.px(REG.lon1) - sx;
       for (let j = 0; j < N; j++){ const lat = REG.lat1 - (j + 0.5) / N * (REG.lat1 - REG.lat0); g.drawImage(m.c, sx, m.py(lat), sw, 1, 0, j, N, 1); }
       gl.activeTexture(gl.TEXTURE6); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);   // 멀리 있는 섬도 깨지지 않고 또렷하게
       gl.uniform1f(U.uSatOn, 1); real.sat = true;
     }
   } catch (e) { console.warn("sat", e); }
