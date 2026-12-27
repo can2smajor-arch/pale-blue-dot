@@ -913,7 +913,6 @@ requestAnimationFrame(frame);
 document.getElementById("startStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(); };
 document.getElementById("autoStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true); };
 document.getElementById("voiceStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true, true); };
-if (!window.speechSynthesis) document.getElementById("voiceStory").style.display = "none";
 document.getElementById("start").onclick = () => {
   document.getElementById("intro").remove(); select("earth");
   setTimeout(() => { goStep(1); setTimeout(() => showToast("'더 멀리 ▶'를 누르면 한 단계씩 나가요"), 2200); }, 500);

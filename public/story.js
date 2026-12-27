@@ -919,7 +919,18 @@ function typeOut(el){
   walk(el);
   el.onclick = () => el.querySelectorAll(".tw").forEach(x => { x.style.animation = "none"; x.style.opacity = 1; });
 }
-// ── 읽어주기: 휴대폰에 들어 있는 한국어 목소리로 자막을 읽음 ──
+// ── 녹음한 내레이션(이창훈 주무관 목소리): vo/v<장>_<자막 번호>.mp3 ──
+const VO = new Set(["0_0", "0_1", "0_2", "10_0", "10_1", "10_2", "11_0", "11_1", "11_2", "11_3", "12_0", "12_1", "12_2", "13_0", "13_1", "13_2", "13_3", "13_4", "13_5", "13_7", "1_0", "1_1", "1_2", "2_0", "2_1", "2_2", "2_3", "2_4", "2_5", "3_0", "3_1", "3_2", "3_3", "3r_0", "3r_1", "3r_2", "4_0", "4_1", "4_2", "5_0", "5_1", "5_2", "5_3", "5_4", "5_5", "5_6", "6_0", "6_1", "6_2", "7_0", "7_1", "7_2", "7_3", "7_4", "7_5", "8_0", "8_1", "8_2", "8_3", "8_4", "8_5", "9_0", "9_1", "9_2"]);
+const voAudio = new Audio(); voAudio.preload = "auto";
+function voKey(i, k){ const c = CH[i]; return i + (c.t === "우주정거장 창밖" && issMode === "rise" ? "r" : "") + "_" + k; }
+function playVO(key, done){
+  if (!VO.has(key)){ done(null); return; }
+  let fin = false; const end = ok => { if (fin) return; fin = true; voAudio.onended = voAudio.onerror = null; if (window.SND && SND.duck) SND.duck(false); done(ok); };
+  voAudio.onended = () => end(true); voAudio.onerror = () => end(false);
+  voAudio.src = "vo/v" + key + ".mp3"; if (window.SND && SND.duck) SND.duck(true);
+  const p = voAudio.play(); if (p && p.catch) p.catch(() => end(false));
+}
+// ── 읽어주기: 녹음이 없는 줄은 휴대폰에 들어 있는 한국어 목소리로 ──
 let voiceOn = false, koVoice = null, voiceFailNoted = false;
 const TTS = window.speechSynthesis;
 function pickVoice(){ if (!TTS) return null; const v = TTS.getVoices().filter(x => /^ko/i.test(x.lang));
@@ -936,8 +947,8 @@ function speak(html, done){
   u.onend = () => end(true); u.onerror = () => end(false);
   if (window.SND && SND.duck) SND.duck(true); TTS.speak(u);
 }
-function voiceUI(){ const b = $("stVoice"); if (b){ b.classList.toggle("on", voiceOn); b.textContent = voiceOn ? "읽는 중" : "읽어주기"; b.style.display = TTS ? "" : "none"; } }
-function setVoice(on){ voiceOn = on && !!TTS; voiceUI(); if (!voiceOn){ if (TTS) TTS.cancel(); if (window.SND && SND.duck) SND.duck(false); } if (voiceOn && !auto) setAuto(true); else if (auto) autoRun(); }
+function voiceUI(){ const b = $("stVoice"); if (b){ b.classList.toggle("on", voiceOn); b.textContent = voiceOn ? "읽는 중" : "읽어주기"; b.style.display = ""; } }
+function setVoice(on){ voiceOn = on; voiceUI(); if (!voiceOn){ voAudio.pause(); voAudio.onended = voAudio.onerror = null; if (TTS) TTS.cancel(); if (window.SND && SND.duck) SND.duck(false); } if (voiceOn && !auto) setAuto(true); else if (auto) autoRun(); }
 // ── 자동 재생: 한 번 누르면 장마다 글을 자막처럼 한두 문장씩 띄우며 끝까지 ──
 let auto = false, autoTimer = null;
 function captions(html){
@@ -951,7 +962,7 @@ function captions(html){
   return out;
 }
 function autoUI(){ const b = $("stAuto"); if (b) b.textContent = auto ? "❚❚ 멈춤" : "▶ 자동"; }
-function setAuto(on){ auto = on; clearTimeout(autoTimer); if (!on && TTS) TTS.cancel(); if (!on && window.SND && SND.duck) SND.duck(false); autoUI(); if (on) autoRun(); else if (cur >= 0){ const c = CH[cur]; $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; } }
+function setAuto(on){ auto = on; clearTimeout(autoTimer); if (!on){ voAudio.pause(); voAudio.onended = voAudio.onerror = null; } if (!on && TTS) TTS.cancel(); if (!on && window.SND && SND.duck) SND.duck(false); autoUI(); if (on) autoRun(); else if (cur >= 0){ const c = CH[cur]; $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; } }
 function autoRun(){
   clearTimeout(autoTimer); if (!auto || cur < 0) return;
   const c = CH[cur], caps = captions(typeof c.p === "function" ? c.p() : c.p), i0 = cur;
@@ -961,7 +972,12 @@ function autoRun(){
     if (!auto || cur !== i0) return;
     if (k < caps.length){ const s = caps[k++], el = $("stP"); el.innerHTML = s; typeOut(el);
       let d = Math.max(3800, s.replace(/<[^>]+>/g, "").length * 105 + 1300) + (k === 1 ? lead : 0);
-      if (voiceOn){ const first = k === 1, t1 = Date.now(); speak(s, ok => { if (!auto || cur !== i0) return;
+      if (voiceOn){ const first = k === 1, t1 = Date.now(), key = voKey(i0, k - 1);
+        const after = ok => { if (!auto || cur !== i0) return; autoTimer = setTimeout(step, ok ? (first ? Math.max(700, lead - 1500) : 900) : Math.max(700, d - (Date.now() - t1))); };
+        // 녹음이 있으면 녹음으로, 녹음이 있는 장의 숫자 줄(볼 때마다 바뀜)은 조용히 자막만, 그 밖은 기계 목소리로
+        if (VO.has(key)){ playVO(key, ok => ok ? after(true) : speak(s, after)); return; }
+        if ([...VO].some(x => x.startsWith(voKey(i0, "")))){ after(false); return; }
+        speak(s, ok => { if (!auto || cur !== i0) return;
           // 목소리가 안 나오면(오류) 글 길이만큼 기다렸다 넘어감
           const rest = ok ? (first ? Math.max(700, lead - 1500) : 700) : Math.max(700, d - (Date.now() - t1));
           if (!ok && !voiceFailNoted){ voiceFailNoted = true; showToast("이 기기에서는 읽어주기 목소리가 나오지 않아요"); }
@@ -1021,9 +1037,9 @@ $("stP").addEventListener("click", () => { if (auto) setAuto(false); if ($("stor
 $("stPrev").onclick = () => show(cur - 1);
 $("stX").onclick = endStory;
 $("stSnd").onclick = () => { if (!window.SND) return; SND.start(); SND.setMuted(!SND.muted); sndBtn(); };
-function endStory(){ auto = false; clearTimeout(autoTimer); if (TTS) TTS.cancel(); hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
+function endStory(){ auto = false; clearTimeout(autoTimer); voAudio.pause(); if (TTS) TTS.cancel(); hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
   showToast("자유롭게 둘러보세요. 천체를 누르면 정보가 나와요"); }
-window.startStory = (autoplay, withVoice) => { voiceOn = !!withVoice && !!TTS; storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
+window.startStory = (autoplay, withVoice) => { voiceOn = !!withVoice; storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
   auto = !!autoplay; wantNight = false; document.body.classList.add("storying"); $("story").classList.add("show"); show(0); };
 // 자유 모드에서도 지구를 크게 보면 우주정거장이 보이도록
 showISS = true; loadISS();
