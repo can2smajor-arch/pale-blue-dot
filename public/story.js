@@ -985,7 +985,7 @@ function autoRun(){
       if (k === caps.length && spent + d < min) d = min - spent;
       spent += d; autoTimer = setTimeout(step, d); }
     else if (!c.last) show(cur + 1);
-    else setAuto(false);
+    else { auto = false; clearTimeout(autoTimer); autoUI(); }   // 마지막 물음("그 0.2초를…")에서 그대로 멈춰 끝냄 — 글을 다시 펼치지 않음
   };
   step();
 }
