@@ -564,6 +564,7 @@ function drawImg(img, k, radiusLy, rot, squash, alpha){
 const screen = {};
 function frame(now){
   requestAnimationFrame(frame);
+  if (document.body.classList.contains("storying") && document.querySelector("#pv.show, #ds.show")) return;   // 이야기 장면이 덮고 있을 땐 뒤 배경을 그리지 않음 (휴대폰 부담 줄이기)
   const dt = Math.min(0.1, (now - (frame.last || now)) / 1000); frame.last = now;
   if (timeRate) simMs += timeRate * 86400000 * dt;
   updatePositions(); updateOrbits(); stepTrip(dt); glide(dt);

@@ -77,4 +77,6 @@ function render(W, H, t, sun, earth, light){
   return cv;
 }
 
-window.ISS3D = { render, get ready(){ return ready; }, get failed(){ return failed; }, warm(){ init(); } };
+// 우주정거장 장을 떠나면 그래픽 메모리를 돌려줌 (휴대폰에서 다른 장면 화면이 끊기지 않게)
+function release(){ if (!R || loading) return; try { R.dispose(); R.forceContextLoss(); } catch (e) {} R = null; ready = false; }
+window.ISS3D = { render, release, get ready(){ return ready; }, get failed(){ return failed; }, warm(){ init(); } };

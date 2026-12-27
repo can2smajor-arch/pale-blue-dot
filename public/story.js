@@ -1017,6 +1017,7 @@ function show(i){
   if (!c.cal) hideCal();
   if (window.SND) SND.setMood(SNDMAP[c.t] || "off");
   if (!c.ds && window.DS) DS.hide();
+  if (c.t !== "우주정거장 창밖" && window.ISS3D && ISS3D.release) ISS3D.release();
   c.go();
   if (c.photo && !c.photoLater) showPhoto(c.photo); else hidePhoto();
   preloadPhoto(i + 1);

@@ -281,6 +281,10 @@ function init(){
   const note = document.createElement("div"); note.id = "pvNote"; document.body.insertBefore(note, ph || null);
   gl = cvs.getContext("webgl", { antialias: false, preserveDrawingBuffer: true }) || cvs.getContext("experimental-webgl");
   if (!gl) return false;
+  // 휴대폰이 그래픽 메모리가 모자라 화면(컨텍스트)을 빼앗으면, 새 화면을 만들어 다시 그림
+  cvs.addEventListener("webglcontextlost", e => { e.preventDefault(); const was = on; on = false; ready = false; cancelAnimationFrame(raf);
+    cvs.remove(); ovl.remove(); const n = document.getElementById("pvNote"); if (n) n.remove(); gl = null; real.sat = real.dem = false;
+    setTimeout(() => { if (was) show(); }, 400); });
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); throw new Error("shader"); } return s; };
   prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
