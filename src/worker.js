@@ -138,8 +138,8 @@ async function webcams(env, url) {
 
 
 // ── 노화도 하늘의 비행기 (adsb.lol, 안 되면 adsb.fi · 키 필요 없음) ──
+// airplanes.live는 2026년 말부터 키가 필요해져서 뺌. Cloudflare에서 막히거나 느린 곳이 있어 순서·대기 시간을 조정
 const PLANE_SOURCES = [
-  { name: "airplanes.live", url: (la, lo, nm) => `https://api.airplanes.live/v2/point/${la}/${lo}/${nm}` },
   { name: "adsb.lol", url: (la, lo, nm) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${nm}` },
   { name: "OpenSky", opensky: true, url: (la, lo, nm) => { const d = nm * 1.852 / 111, e = d / Math.cos(la * Math.PI / 180);
       return `https://opensky-network.org/api/states/all?lamin=${(la - d).toFixed(2)}&lamax=${(+la + d).toFixed(2)}&lomin=${(lo - e).toFixed(2)}&lomax=${(+lo + e).toFixed(2)}`; } },
@@ -159,14 +159,20 @@ async function planes(url) {
   const tried = [];
   for (const src of PLANE_SOURCES) {
     try {
-      const r = await getText(src.url(lat.toFixed(2), lon.toFixed(2), nm));
+      const r = await getText(src.url(lat.toFixed(2), lon.toFixed(2), nm), src.opensky ? 20000 : 8000);
       if (!r.ok) { tried.push(`${src.name}: ${r.status} ${r.text.slice(0, 120).replace(/\s+/g, " ")}`); continue; }
       const d = JSON.parse(r.text);
       const ac = (src.opensky ? fromOpenSky(d) : (d.ac || d.aircraft || [])).filter(p => p && p.lat != null && p.lon != null)
         .map(p => Object.fromEntries(KEEP.filter(k => p[k] !== undefined).map(k => [k, p[k]])));
-      return json({ ok: true, source: src.name, ac });
+      const res = json({ ok: true, source: src.name, ac });
+      // 모든 곳이 안 될 때 쓰려고 마지막 성공값을 10분 보관
+      try { const keep = new Response(JSON.stringify({ ok: true, source: src.name, ac, stale: true, t: Date.now() }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
+        await caches.default.put(new Request(`https://pbd.local/planes-last/${lat.toFixed(1)}/${lon.toFixed(1)}`), keep); } catch {}
+      return res;
     } catch (e) { tried.push(`${src.name}: ${e.name === "AbortError" ? "시간 초과" : "연결 실패 " + (e.message || "")}`); }
   }
+  try { const last = await caches.default.match(new Request(`https://pbd.local/planes-last/${lat.toFixed(1)}/${lon.toFixed(1)}`));
+    if (last){ const r = new Response(last.body, { headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" } }); r.headers.set("x-no-cache", "1"); return r; } } catch {}
   // 화면이 이유를 보여 줄 수 있도록 200으로 돌려주되 ok:false (캐시는 안 함)
   const fail = json({ ok: false, error: "비행 데이터 서버가 응답하지 않았어요", tried }); fail.headers.set("x-no-cache", "1"); return fail;
 }

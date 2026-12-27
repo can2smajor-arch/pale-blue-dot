@@ -851,10 +851,10 @@ const CH = [
       setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setFollow(path); }, 6100);
       loadPvPlanes(); let k = 0;
       const upd = () => { PV.setMarkers([...islandMarks(), ...pvPlaneMarks()]); if (++k % 15 === 0) loadPvPlanes(); }; upd(); pvTimer = setInterval(upd, 1000);
-      PV.note(timeChip() + (wantNight ? "" : "<br>🌇 구름 위 해넘이 시각으로 맞췄어요") + "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요"); },
+      PV.note(timeChip() + (wantNight ? "" : "<br>🌇 구름 위 해넘이 시각으로 맞췄어요") + (pvPlanes.length ? "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요" : "")); },
     photo: "sun", photoLater: true,
     extra: () => [...dayBtn(), ["📡 레이더로 보기", () => $("layer").classList.contains("show") ? closeLayers() : openMap("planes")]],
-    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창밖을 천천히 둘러보면 <b>완도의 섬들</b>이 차례로 지나가요. 노화도·보길도·소안도, 완도와 청산도, 신지도와 고금도. 방금까지 전부였던 섬이 손톱만 해졌어요.<br><br>창밖 서쪽으로 <b>해가 져요</b>. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건 낮게 깔려 오는 빛이 공기를 수백 km 지나는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요." },
+    p: () => "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창밖을 천천히 둘러보면 <b>완도의 섬들</b>이 차례로 지나가요. 노화도·보길도·소안도, 완도와 청산도, 신지도와 고금도. 방금까지 전부였던 섬이 손톱만 해졌어요.<br><br>창밖 서쪽으로 <b>해가 져요</b>. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건 낮게 깔려 오는 빛이 공기를 수백 km 지나는 동안 파란빛은 흩어지고 붉은빛만 남아서예요." + (pvPlanes.length ? " 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요." : "") },
   { t: "우주정거장 창밖", pv: true, alt: 420, liveAlt: "땅에서", photo: "iss", photoLater: true, go(){
       pvEnter(); if (issMode === "rise"){ sunScene("orbit"); PV.setMarkers([]); return; }
       if (window.ISS3D) ISS3D.warm(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);
@@ -1040,7 +1040,7 @@ $("stSnd").onclick = () => { if (!window.SND) return; SND.start(); SND.setMuted(
 function endStory(){ auto = false; clearTimeout(autoTimer); voAudio.pause(); if (TTS) TTS.cancel(); hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
   showToast("자유롭게 둘러보세요. 천체를 누르면 정보가 나와요"); }
 window.startStory = (autoplay, withVoice) => { voiceOn = !!withVoice; storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
-  auto = !!autoplay; wantNight = false; document.body.classList.add("storying"); $("story").classList.add("show"); show(0); };
+  auto = !!autoplay; wantNight = false; loadPvPlanes(); document.body.classList.add("storying"); $("story").classList.add("show"); show(0); };
 // 자유 모드에서도 지구를 크게 보면 우주정거장이 보이도록
 showISS = true; loadISS();
 })();
