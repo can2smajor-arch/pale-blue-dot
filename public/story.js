@@ -22,6 +22,7 @@ const css = `
 #story .st-dots i.on{background:var(--acc);width:16px;border-radius:3px}
 #story .st-x{position:absolute;right:12px;top:8px;background:none;border:none;color:var(--dim);font-size:20px}
 #story .st-snd{position:absolute;right:46px;top:9px;background:none;border:none;color:var(--dim);font-size:17px}
+#story .st-auto{position:absolute;right:178px;top:8px;background:#ffb34726;border:1px solid #ffb34766;border-radius:999px;color:#ffd79a;font-size:12px;padding:3px 10px}
 #story .st-fold{position:absolute;right:80px;top:8px;background:#ffffff14;border:1px solid #ffffff26;border-radius:999px;color:#dfe6f3;font-size:12px;padding:3px 10px}
 /* 기본은 '짧게': 글 세 줄 + 단추 한 줄 → 장면이 화면 대부분을 차지 */
 #story.short .st-p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:none;cursor:pointer}
@@ -124,7 +125,7 @@ document.body.insertAdjacentHTML("beforeend", `
 <div id="layer"><div id="map"></div><div class="radar" id="radar"></div><div id="mapNote"></div><div id="cams"></div></div>
 <div id="pbd"><canvas id="pbdc"></canvas></div><div id="mile"></div>
 <div id="photo"><div class="ph-load" id="phLoad"></div><img id="phImg" alt=""><div class="ph-shade"></div><div class="ph-cap" id="phCap"></div></div>
-<div id="story"><button class="st-x" id="stX" aria-label="이야기 끝내기">×</button><button class="st-snd" id="stSnd" aria-label="소리 켜기/끄기"></button><button class="st-fold" id="stFold" aria-label="글 접기/펴기"></button>
+<div id="story"><button class="st-x" id="stX" aria-label="이야기 끝내기">×</button><button class="st-snd" id="stSnd" aria-label="소리 켜기/끄기"></button><button class="st-fold" id="stFold" aria-label="글 접기/펴기"></button><button class="st-auto" id="stAuto" aria-label="자동 재생"></button>
   <div class="st-alt" id="stAlt"></div><div class="st-t" id="stT"></div><div class="st-p" id="stP"></div><div class="st-live" id="stLive"></div>
   <div class="st-extra" id="stExtra"></div>
   <div class="st-row"><button id="stPrev">◀</button><button class="st-next" id="stNext">다음 ▶</button></div>
@@ -916,12 +917,42 @@ function typeOut(el){
   walk(el);
   el.onclick = () => el.querySelectorAll(".tw").forEach(x => { x.style.animation = "none"; x.style.opacity = 1; });
 }
+// ── 자동 재생: 한 번 누르면 장마다 글을 자막처럼 한두 문장씩 띄우며 끝까지 ──
+let auto = false, autoTimer = null;
+function captions(html){
+  const out = [];
+  for (const para of html.split(/<br\s*\/?>\s*<br\s*\/?>/i)){
+    let buf = "";
+    for (const s of para.split(/(?<=[.?!…])\s+/)){ const L = (buf + s).replace(/<[^>]+>/g, "").length;
+      if (buf && L > 58){ out.push(buf); buf = s; } else buf = buf ? buf + " " + s : s; }
+    if (buf.trim()) out.push(buf);
+  }
+  return out;
+}
+function autoUI(){ const b = $("stAuto"); if (b) b.textContent = auto ? "❚❚ 멈춤" : "▶ 자동"; }
+function setAuto(on){ auto = on; clearTimeout(autoTimer); autoUI(); if (on) autoRun(); else if (cur >= 0){ const c = CH[cur]; $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; } }
+function autoRun(){
+  clearTimeout(autoTimer); if (!auto || cur < 0) return;
+  const c = CH[cur], caps = captions(typeof c.p === "function" ? c.p() : c.p), i0 = cur;
+  const lead = c.cal ? 9000 : (c.pv || c.ds || c.hx) ? 3500 : 2000;
+  let k = 0, spent = 0; const min = c.cal ? 24000 : 12000;
+  const step = () => {
+    if (!auto || cur !== i0) return;
+    if (k < caps.length){ const s = caps[k++], el = $("stP"); el.innerHTML = s; typeOut(el);
+      let d = Math.max(3800, s.replace(/<[^>]+>/g, "").length * 105 + 1300) + (k === 1 ? lead : 0);
+      if (k === caps.length && spent + d < min) d = min - spent;
+      spent += d; autoTimer = setTimeout(step, d); }
+    else if (!c.last) show(cur + 1);
+    else setAuto(false);
+  };
+  step();
+}
 function live(html){ const el = $("stLive"); el.innerHTML = html; el.classList.toggle("show", !!html); }
 function show(i){
   i = Math.max(0, Math.min(CH.length - 1, i)); cur = i; const c = CH[i];
-  $("story").classList.add("short"); foldUI();
+  $("story").classList.add("short"); foldUI(); autoUI();
   $("stT").textContent = `${i + 1} / ${CH.length} · ${c.t}`;
-  $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; $("stP").scrollTop = 0; typeOut($("stP"));
+  $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; $("stP").scrollTop = 0; typeOut($("stP")); if (auto) autoRun();
   $("stPrev").disabled = i === 0; $("stNext").textContent = c.last ? "처음으로 ↺" : "다음 ▶";
   const ex = $("stExtra"); ex.innerHTML = "";
   for (const [label, fn] of (typeof c.extra === "function" ? c.extra() : c.extra) || []){ const b = document.createElement("button"); b.textContent = label; b.onclick = fn; ex.appendChild(b); }
@@ -956,16 +987,17 @@ function updateISSLive(){
   live(`🛰️ 지금 위치 <b>${lat}, ${lon}</b> · 고도 <b>${Math.round(p.alt)}km</b> · 초속 <b>${p.speed.toFixed(2)}km</b><br>노화도에서 땅 위로 <b>${Math.round(dk).toLocaleString("ko-KR")}km</b> 떨어진 곳 위를 지나는 중<br><small style="color:#8b95ad">궤도 데이터: ${issInfo.source}</small>`);
 }
 $("stNext").onclick = () => cur === CH.length - 1 ? show(0) : show(cur + 1);
+$("stAuto").onclick = () => setAuto(!auto);
 function foldUI(){ const s = $("story"), b = $("stFold"); if (b) b.textContent = s.classList.contains("short") ? "▾ 더 읽기" : "▴ 줄이기"; window.dispatchEvent(new Event("resize")); }
-$("stFold").onclick = () => { $("story").classList.toggle("short"); foldUI(); };
-$("stP").addEventListener("click", () => { if ($("story").classList.contains("short")){ $("story").classList.remove("short"); foldUI(); } });
+$("stFold").onclick = () => { if (auto) setAuto(false); $("story").classList.toggle("short"); foldUI(); };
+$("stP").addEventListener("click", () => { if (auto) setAuto(false); if ($("story").classList.contains("short")){ $("story").classList.remove("short"); foldUI(); } });
 $("stPrev").onclick = () => show(cur - 1);
 $("stX").onclick = endStory;
 $("stSnd").onclick = () => { if (!window.SND) return; SND.start(); SND.setMuted(!SND.muted); sndBtn(); };
-function endStory(){ hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
+function endStory(){ auto = false; clearTimeout(autoTimer); hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
   showToast("자유롭게 둘러보세요. 천체를 누르면 정보가 나와요"); }
-window.startStory = () => { storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
-  wantNight = false; document.body.classList.add("storying"); $("story").classList.add("show"); show(0); };
+window.startStory = autoplay => { storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
+  auto = !!autoplay; wantNight = false; document.body.classList.add("storying"); $("story").classList.add("show"); show(0); };
 // 자유 모드에서도 지구를 크게 보면 우주정거장이 보이도록
 showISS = true; loadISS();
 })();
