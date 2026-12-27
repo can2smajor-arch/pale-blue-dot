@@ -831,15 +831,15 @@ const CH = [
     extra: () => [...dayBtn()],
     p: "아파트 100층 높이. 갈매기에게는 평범한 출근길이에요. 노화도와 보길도 사이 바다에 네모난 점들이 보이나요? <b>전복 양식장</b>이에요. 땅에 있을 땐 저 바다 한 칸, 밭 한 뙈기가 그렇게 크고 중요했는데, 겨우 350m 올라왔을 뿐인데 벌써 작아 보여요." },
   { t: "비행기 창가 자리", pv: true, alt: 10.5, liveAlt: "바다 위", go(){
-      pvEnter(); issMode = "iss"; const pt = { lat: 34.50, lon: 127.02, alt: 10.5 }, s = planeSunset(pt);
+      pvEnter(); issMode = "iss"; const pt = { lat: 34.33, lon: 126.69, alt: 10.5 }, s = planeSunset(pt);   // 완도 서쪽 하늘 — 노화도·보길도를 가까이 내려다봄
       setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setProp("plane"); }, 4500);
-      PV.flyTo({ ...pt, az: wantNight ? 216 : Math.max(200, Math.min(232, s.az - 15)), el: wantNight ? -27 : -26, fov: 74 }, 6000);
+      PV.flyTo({ ...pt, az: wantNight ? 214 : Math.max(206, Math.min(228, s.az - 18)), el: -40, fov: 80 }, 6000);   // 섬들이 글 상자 위로 오게 내려다봄
       loadPvPlanes(); let k = 0;
       const upd = () => { PV.setMarkers([...islandMarks(), ...pvPlaneMarks()]); if (++k % 15 === 0) loadPvPlanes(); }; upd(); pvTimer = setInterval(upd, 1000);
       PV.note(timeChip() + (wantNight ? "" : "<br>🌇 구름 위 해넘이 시각으로 맞췄어요") + "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요"); },
     photo: "sun", photoLater: true,
     extra: () => [...dayBtn(), ["📡 레이더로 보기", () => $("layer").classList.contains("show") ? closeLayers() : openMap("planes")]],
-    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창 아래로 <b>완도의 섬들</b>이 한눈에 들어와요. 약산도·고금도·신지도·완도, 맨 끝에 노화도·보길도·소안도. 방금까지 전부였던 섬이 손톱만 해졌어요.<br><br>창밖 서쪽으로 <b>해가 져요</b>. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건 낮게 깔려 오는 빛이 공기를 수백 km 지나는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요." },
+    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창 아래로 <b>노화도와 보길도</b>, 그 둘레의 작은 섬들이 내려다보여요. 방금까지 전부였던 섬이 손톱만 해졌어요.<br><br>창밖 서쪽으로 <b>해가 져요</b>. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건 낮게 깔려 오는 빛이 공기를 수백 km 지나는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요." },
   { t: "우주정거장 창밖", pv: true, alt: 420, liveAlt: "땅에서", photo: "iss", photoLater: true, go(){
       pvEnter(); if (issMode === "rise"){ sunScene("orbit"); PV.setMarkers([]); return; }
       if (window.ISS3D) ISS3D.warm(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);
