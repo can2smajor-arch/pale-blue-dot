@@ -776,10 +776,10 @@ function jumpButton(which){
     const from = { lat: 34.2, lon: 126.6, alt: 35 }, off = findTime(ms => bodyAzel(from, which, ms).el > 20);
     if (off != null){ PV.setTimeOffset(off); show(cur); } }];
 }
-// 비행기 창가에서 보는 구름 위 해넘이: 해가 서쪽 하늘 1~4°에 걸린 때로
+// 비행기 창가에서 보는 해 질 녘: 해가 서쪽 하늘 5~7.5°에 걸려 섬들이 금빛으로 보이는 때로
 function planeSunset(pt){
   PV.setTimeOffset(0); if (wantNight) return bodyAzel(pt, "sun");
-  const t0 = Date.now(), ok = ms => { const b = bodyAzel(pt, "sun", ms); return b.az > 180 && b.el > 1 && b.el < 4 && bodyAzel(pt, "sun", ms + 120000).el < b.el; };
+  const t0 = Date.now(), ok = ms => { const b = bodyAzel(pt, "sun", ms); return b.az > 180 && b.el > 5 && b.el < 7.5 && bodyAzel(pt, "sun", ms + 120000).el < b.el; };
   if (!ok(t0)) for (let m = 2; m < 36 * 60; m += 2) if (ok(t0 + m * 60000)){ PV.setTimeOffset(m * 60000); break; }
   return bodyAzel(pt, "sun");
 }
@@ -833,7 +833,7 @@ const CH = [
   { t: "비행기 창가 자리", pv: true, alt: 10.5, liveAlt: "바다 위", go(){
       pvEnter(); issMode = "iss"; const pt = { lat: 34.50, lon: 127.02, alt: 10.5 }, s = planeSunset(pt);
       setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setProp("plane"); }, 4500);
-      PV.flyTo({ ...pt, az: wantNight ? 216 : Math.max(200, Math.min(232, s.az - 15)), el: wantNight ? -27 : -20, fov: 74 }, 6000);
+      PV.flyTo({ ...pt, az: wantNight ? 216 : Math.max(200, Math.min(232, s.az - 15)), el: wantNight ? -27 : -26, fov: 74 }, 6000);
       loadPvPlanes(); let k = 0;
       const upd = () => { PV.setMarkers([...islandMarks(), ...pvPlaneMarks()]); if (++k % 15 === 0) loadPvPlanes(); }; upd(); pvTimer = setInterval(upd, 1000);
       PV.note(timeChip() + (wantNight ? "" : "<br>🌇 구름 위 해넘이 시각으로 맞췄어요") + "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요"); },

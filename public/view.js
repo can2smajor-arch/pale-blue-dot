@@ -183,7 +183,7 @@ void main(){
         float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-d, nrm), 0.0), 5.0);
         vec3 deepc = mix(vec3(0.03, 0.12, 0.20), vec3(0.05, 0.22, 0.24), rg.g);
         if (uSatOn > 0.5) deepc = mix(deepc, satCol(vec2(uv.x, 1.0 - uv.y)), 0.75 * smoothstep(0.05, 0.5, max(dot(-d, wn), 0.0)) + 0.1);   // 내려다볼수록 실제 바다빛·양식장이 보임
-        vec3 deep = deepc * (0.15 + 0.85 * max(li, 0.0)) * day;
+        vec3 deep = deepc * (0.2 + 0.8 * sqrt(max(li, 0.0))) * day;
         c = mix(deep, sk, fr) + vec3(1.0, 0.85, 0.6) * pow(max(dot(rd, uSun), 0.0), 500.0) * 4.0 * day;
         c += vec3(1.0, 0.75, 0.4) * rg.b * 0.25 * (1.0 - day) * exp(-t / 4.0);
         vec3 mdir = normalize(uMoon); float mup = dot(normalize(uMoon + o), uU);
@@ -197,7 +197,7 @@ void main(){
         vec3 rock = vec3(0.42, 0.38, 0.32);
         c = mix(rock, forest, smoothstep(0.004, 0.02, h));
         float sh = 0.12 + 0.88 * max(dot(nrm, uSun), 0.0) * day + 0.05 * day;
-        if (uSatOn > 0.5){ c = satCol(vec2(uv.x, 1.0 - uv.y)) * (0.92 + 0.16 * fn); sh = (0.38 + 0.62 * max(dot(nrm, uSun), 0.0) / max(dot(wn, uSun), 0.25)) * (0.06 + 0.94 * max(li, 0.0)) * day; }
+        if (uSatOn > 0.5){ c = satCol(vec2(uv.x, 1.0 - uv.y)) * (0.92 + 0.16 * fn); sh = (0.38 + 0.62 * max(dot(nrm, uSun), 0.0) / max(dot(wn, uSun), 0.25)) * (0.2 + 0.8 * sqrt(max(li, 0.0))) * day; }   // 해가 낮아도 땅이 너무 까맣지 않게
         c *= sh;
         c += vec3(1.0, 0.72, 0.35) * rg.b * 0.9 * (1.0 - day);
       }
@@ -212,7 +212,7 @@ void main(){
     vec3 sk = skyCol(o, d, tE, air, hz, hc);
     if (tE > 0.0){
       vec3 n = normalize(o + d * tE);
-      col = mix(earthSurf(n, d, uH) * 1.25, hc, hz * mix(1.0, 0.22, smoothstep(30.0, 300.0, uH)));   // 높이 올라갈수록 뿌연 기운 줄이기
+      col = mix(earthSurf(n, d, uH) * 1.25, hc, hz * mix(1.0, 0.22, smoothstep(0.5, 15.0, uH)));   // 높이 올라갈수록 뿌연 기운 줄이기
     } else {
       col = sk;
       float vis = 1.0 - smoothstep(0.02, 0.25, dot(sk, vec3(0.3, 0.5, 0.2)));
