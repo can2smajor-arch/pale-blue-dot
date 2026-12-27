@@ -930,7 +930,7 @@ function sayText(html){
 }
 function speak(html, done){
   if (!TTS){ done(false); return; }
-  TTS.cancel(); const u = new SpeechSynthesisUtterance(sayText(html)); u.lang = "ko-KR"; if (koVoice) u.voice = koVoice; u.rate = 1.02; u.pitch = 1;
+  TTS.cancel(); const u = new SpeechSynthesisUtterance(sayText(html)); u.lang = "ko-KR"; if (koVoice) u.voice = koVoice; u.rate = 0.9; u.pitch = 0.82;   // 차분하고 낮게
   let fin = false; const end = ok => { if (fin) return; fin = true; clearTimeout(guard); if (window.SND && SND.duck) SND.duck(false); done(ok); };
   const guard = setTimeout(() => end(true), Math.max(6000, sayText(html).length * 260));   // onend가 안 오는 기기 대비
   u.onend = () => end(true); u.onerror = () => end(false);
