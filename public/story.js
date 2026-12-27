@@ -16,13 +16,15 @@ const css = `
 #story .st-live b{color:#9fd0ff}
 #story .st-row{display:flex;align-items:center;gap:8px;margin-top:10px}
 #story .st-row button{border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;border:1px solid #ffffff30;background:#0b1020dd;color:var(--ink)}
+#story .st-row .st-auto,#story .st-row .st-voice{font-size:12.5px;font-weight:600;padding:10px 10px;white-space:nowrap}
+#story .st-row .st-auto{color:#ffd79a;border-color:#ffb34766}
+#story .st-row .st-voice.on{background:#8fc3ff2e;border-color:#8fc3ff88;color:#cfe6ff}
 #story .st-next{background:var(--acc)!important;color:#1a1100!important;border-color:var(--acc)!important;flex:1}
 #story .st-dots{display:flex;gap:4px;justify-content:center;margin-top:9px}
 #story .st-dots i{width:6px;height:6px;border-radius:50%;background:#ffffff30}
 #story .st-dots i.on{background:var(--acc);width:16px;border-radius:3px}
 #story .st-x{position:absolute;right:12px;top:8px;background:none;border:none;color:var(--dim);font-size:20px}
 #story .st-snd{position:absolute;right:46px;top:9px;background:none;border:none;color:var(--dim);font-size:17px}
-#story .st-auto{position:absolute;right:178px;top:8px;background:#ffb34726;border:1px solid #ffb34766;border-radius:999px;color:#ffd79a;font-size:12px;padding:3px 10px}
 #story .st-fold{position:absolute;right:80px;top:8px;background:#ffffff14;border:1px solid #ffffff26;border-radius:999px;color:#dfe6f3;font-size:12px;padding:3px 10px}
 /* 기본은 '짧게': 글 세 줄 + 단추 한 줄 → 장면이 화면 대부분을 차지 */
 #story.short .st-p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:none;cursor:pointer}
@@ -125,10 +127,10 @@ document.body.insertAdjacentHTML("beforeend", `
 <div id="layer"><div id="map"></div><div class="radar" id="radar"></div><div id="mapNote"></div><div id="cams"></div></div>
 <div id="pbd"><canvas id="pbdc"></canvas></div><div id="mile"></div>
 <div id="photo"><div class="ph-load" id="phLoad"></div><img id="phImg" alt=""><div class="ph-shade"></div><div class="ph-cap" id="phCap"></div></div>
-<div id="story"><button class="st-x" id="stX" aria-label="이야기 끝내기">×</button><button class="st-snd" id="stSnd" aria-label="소리 켜기/끄기"></button><button class="st-fold" id="stFold" aria-label="글 접기/펴기"></button><button class="st-auto" id="stAuto" aria-label="자동 재생"></button>
+<div id="story"><button class="st-x" id="stX" aria-label="이야기 끝내기">×</button><button class="st-snd" id="stSnd" aria-label="소리 켜기/끄기"></button><button class="st-fold" id="stFold" aria-label="글 접기/펴기"></button>
   <div class="st-alt" id="stAlt"></div><div class="st-t" id="stT"></div><div class="st-p" id="stP"></div><div class="st-live" id="stLive"></div>
   <div class="st-extra" id="stExtra"></div>
-  <div class="st-row"><button id="stPrev">◀</button><button class="st-next" id="stNext">다음 ▶</button></div>
+  <div class="st-row"><button id="stPrev">◀</button><button class="st-auto" id="stAuto" aria-label="자동 재생"></button><button class="st-voice" id="stVoice" aria-label="읽어주기">읽어주기</button><button class="st-next" id="stNext">다음 ▶</button></div>
   <div class="st-dots" id="stDots"></div></div>
 <div id="modal"><div class="box"><div id="mBody"></div><div class="mrow"><span id="mNote"></span><button id="mClose">닫기</button></div></div></div>`);
 const $ = id => document.getElementById(id);
@@ -917,6 +919,25 @@ function typeOut(el){
   walk(el);
   el.onclick = () => el.querySelectorAll(".tw").forEach(x => { x.style.animation = "none"; x.style.opacity = 1; });
 }
+// ── 읽어주기: 휴대폰에 들어 있는 한국어 목소리로 자막을 읽음 ──
+let voiceOn = false, koVoice = null, voiceFailNoted = false;
+const TTS = window.speechSynthesis;
+function pickVoice(){ if (!TTS) return null; const v = TTS.getVoices().filter(x => /^ko/i.test(x.lang));
+  return v.find(x => /google/i.test(x.name)) || v.find(x => /yuna|유나|heami|sunhi|injoon/i.test(x.name)) || v[0] || null; }
+if (TTS){ koVoice = pickVoice(); TTS.onvoiceschanged = () => { koVoice = pickVoice(); }; }
+function sayText(html){
+  return html.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/(\d)\s*km/g, "$1 킬로미터").replace(/(\d)\s*m\b/g, "$1 미터").replace(/(\d)\s*°/g, "$1도").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
+}
+function speak(html, done){
+  if (!TTS){ done(false); return; }
+  TTS.cancel(); const u = new SpeechSynthesisUtterance(sayText(html)); u.lang = "ko-KR"; if (koVoice) u.voice = koVoice; u.rate = 1.02; u.pitch = 1;
+  let fin = false; const end = ok => { if (fin) return; fin = true; clearTimeout(guard); if (window.SND && SND.duck) SND.duck(false); done(ok); };
+  const guard = setTimeout(() => end(true), Math.max(6000, sayText(html).length * 260));   // onend가 안 오는 기기 대비
+  u.onend = () => end(true); u.onerror = () => end(false);
+  if (window.SND && SND.duck) SND.duck(true); TTS.speak(u);
+}
+function voiceUI(){ const b = $("stVoice"); if (b){ b.classList.toggle("on", voiceOn); b.textContent = voiceOn ? "읽는 중" : "읽어주기"; b.style.display = TTS ? "" : "none"; } }
+function setVoice(on){ voiceOn = on && !!TTS; voiceUI(); if (!voiceOn){ if (TTS) TTS.cancel(); if (window.SND && SND.duck) SND.duck(false); } if (voiceOn && !auto) setAuto(true); else if (auto) autoRun(); }
 // ── 자동 재생: 한 번 누르면 장마다 글을 자막처럼 한두 문장씩 띄우며 끝까지 ──
 let auto = false, autoTimer = null;
 function captions(html){
@@ -930,7 +951,7 @@ function captions(html){
   return out;
 }
 function autoUI(){ const b = $("stAuto"); if (b) b.textContent = auto ? "❚❚ 멈춤" : "▶ 자동"; }
-function setAuto(on){ auto = on; clearTimeout(autoTimer); autoUI(); if (on) autoRun(); else if (cur >= 0){ const c = CH[cur]; $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; } }
+function setAuto(on){ auto = on; clearTimeout(autoTimer); if (!on && TTS) TTS.cancel(); if (!on && window.SND && SND.duck) SND.duck(false); autoUI(); if (on) autoRun(); else if (cur >= 0){ const c = CH[cur]; $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; } }
 function autoRun(){
   clearTimeout(autoTimer); if (!auto || cur < 0) return;
   const c = CH[cur], caps = captions(typeof c.p === "function" ? c.p() : c.p), i0 = cur;
@@ -940,6 +961,11 @@ function autoRun(){
     if (!auto || cur !== i0) return;
     if (k < caps.length){ const s = caps[k++], el = $("stP"); el.innerHTML = s; typeOut(el);
       let d = Math.max(3800, s.replace(/<[^>]+>/g, "").length * 105 + 1300) + (k === 1 ? lead : 0);
+      if (voiceOn){ const first = k === 1, t1 = Date.now(); speak(s, ok => { if (!auto || cur !== i0) return;
+          // 목소리가 안 나오면(오류) 글 길이만큼 기다렸다 넘어감
+          const rest = ok ? (first ? Math.max(700, lead - 1500) : 700) : Math.max(700, d - (Date.now() - t1));
+          if (!ok && !voiceFailNoted){ voiceFailNoted = true; showToast("이 기기에서는 읽어주기 목소리가 나오지 않아요"); }
+          autoTimer = setTimeout(step, rest); }); return; }
       if (k === caps.length && spent + d < min) d = min - spent;
       spent += d; autoTimer = setTimeout(step, d); }
     else if (!c.last) show(cur + 1);
@@ -950,7 +976,7 @@ function autoRun(){
 function live(html){ const el = $("stLive"); el.innerHTML = html; el.classList.toggle("show", !!html); }
 function show(i){
   i = Math.max(0, Math.min(CH.length - 1, i)); cur = i; const c = CH[i];
-  $("story").classList.add("short"); foldUI(); autoUI();
+  $("story").classList.add("short"); foldUI(); autoUI(); voiceUI();
   $("stT").textContent = `${i + 1} / ${CH.length} · ${c.t}`;
   $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; $("stP").scrollTop = 0; typeOut($("stP")); if (auto) autoRun();
   $("stPrev").disabled = i === 0; $("stNext").textContent = c.last ? "처음으로 ↺" : "다음 ▶";
@@ -988,15 +1014,16 @@ function updateISSLive(){
 }
 $("stNext").onclick = () => cur === CH.length - 1 ? show(0) : show(cur + 1);
 $("stAuto").onclick = () => setAuto(!auto);
+$("stVoice").onclick = () => setVoice(!voiceOn);
 function foldUI(){ const s = $("story"), b = $("stFold"); if (b) b.textContent = s.classList.contains("short") ? "▾ 더 읽기" : "▴ 줄이기"; window.dispatchEvent(new Event("resize")); }
 $("stFold").onclick = () => { if (auto) setAuto(false); $("story").classList.toggle("short"); foldUI(); };
 $("stP").addEventListener("click", () => { if (auto) setAuto(false); if ($("story").classList.contains("short")){ $("story").classList.remove("short"); foldUI(); } });
 $("stPrev").onclick = () => show(cur - 1);
 $("stX").onclick = endStory;
 $("stSnd").onclick = () => { if (!window.SND) return; SND.start(); SND.setMuted(!SND.muted); sndBtn(); };
-function endStory(){ auto = false; clearTimeout(autoTimer); hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
+function endStory(){ auto = false; clearTimeout(autoTimer); if (TTS) TTS.cancel(); hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
   showToast("자유롭게 둘러보세요. 천체를 누르면 정보가 나와요"); }
-window.startStory = autoplay => { storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
+window.startStory = (autoplay, withVoice) => { voiceOn = !!withVoice && !!TTS; storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
   auto = !!autoplay; wantNight = false; document.body.classList.add("storying"); $("story").classList.add("show"); show(0); };
 // 자유 모드에서도 지구를 크게 보면 우주정거장이 보이도록
 showISS = true; loadISS();
