@@ -606,8 +606,8 @@ function writeLine(){
 
 
 // ───────── 소리 ─────────
-const SNDMAP = { "배 갑판 위에서": "sea", "갈매기 눈높이": "gull", "비행기 창가 자리": "plane", "달맞이": "moon", "해넘이": "sunset", "우주정거장 창밖": "iss",
-  "멀어지는 지구": "earth", "토성 곁에서": "saturn", "달리는 태양계": "helix", "창백한 푸른 점": "pbd", "별 사이로": "stars", "우리 은하": "galaxy",
+const SNDMAP = { "배 갑판 위에서": "sea", "갈매기 눈높이": "gull", "비행기 창가 자리": "plane", "우주정거장 창밖": "iss",
+  "멀어지는 지구": "earth", "달 곁에서": "moon", "토성 곁에서": "saturn", "달리는 태양계": "helix", "창백한 푸른 점": "pbd", "별 사이로": "stars", "우리 은하": "galaxy",
   "은하의 바다": "cosmos", "우주의 1년 달력": "cal", "다시 배 위로": "home" };
 function sndBtn(){ const b = $("stSnd"); if (b && window.SND) b.textContent = SND.muted ? "🔇" : "🔊"; }
 // ───────── 공유·QR ─────────
@@ -776,6 +776,29 @@ function jumpButton(which){
     const from = { lat: 34.2, lon: 126.6, alt: 35 }, off = findTime(ms => bodyAzel(from, which, ms).el > 20);
     if (off != null){ PV.setTimeOffset(off); show(cur); } }];
 }
+// 비행기 창가에서 보는 구름 위 해넘이: 해가 서쪽 하늘 1~4°에 걸린 때로
+function planeSunset(pt){
+  PV.setTimeOffset(0); if (wantNight) return bodyAzel(pt, "sun");
+  const t0 = Date.now(), ok = ms => { const b = bodyAzel(pt, "sun", ms); return b.az > 180 && b.el > 1 && b.el < 4 && bodyAzel(pt, "sun", ms + 120000).el < b.el; };
+  if (!ok(t0)) for (let m = 2; m < 36 * 60; m += 2) if (ok(t0 + m * 60000)){ PV.setTimeOffset(m * 60000); break; }
+  return bodyAzel(pt, "sun");
+}
+// 달 곁: 달 너머(지구 반대쪽)에서 햇빛 받은 달의 뒷면과, 그 너머 작은 지구를 함께
+let issMode = "iss";
+function moonNearCam(){
+  PV.setTimeOffset(0);
+  const ok = ms => { const i = PV.astro(ms).illum; return i > 0.15 && i < 0.45; };
+  const t0 = Date.now();
+  if (!ok(t0)) outer: for (let h = 6; h <= 24 * 30; h += 6) for (const s of [1, -1]) if (ok(t0 + s * h * 36e5)){ PV.setTimeOffset(s * h * 36e5); break outer; }
+  const A = PV.astro(PV.now()), M = A.moon, S = A.sun;
+  const L = v => Math.hypot(v[0], v[1], v[2]), N = v => v.map(x => x / L(v)), ad = (a, b) => a.map((x, k) => x + b[k]), mu = (a, s) => a.map(x => x * s);
+  const w = N(ad(mu(N(M), 3), S)), C = ad(M, mu(w, 8000));   // 지구가 달 가장자리 바로 바깥에 걸리게
+  const r = L(C), lat = Math.asin(C[2] / r) * 180 / Math.PI, lon = Math.atan2(C[1], C[0]) * 180 / Math.PI, alt = r - 6371;
+  const aim = N(ad(mu(N(ad(M, mu(C, -1))), 0.35), mu(N(mu(C, -1)), 0.65)));
+  const ae = PV.azel({ lat, lon, alt }, ad(C, mu(aim, 1000)));
+  // 지구는 늘 발밑(천저) 쪽이라 화면을 180° 돌려, 달과 지구가 글 상자 위쪽에 오게
+  return { lat, lon, alt, az: ae.az, el: ae.el + 66 * 0.3, fov: 66, roll: 180 };
+}
 let issFollowOn = false;
 // 우주정거장이 지금 지구의 밤쪽 위에 있으면, 다음에 낮쪽(햇빛 받는 땅) 위로 들어가는 때로 옮겨요
 function issDayTime(){
@@ -808,42 +831,39 @@ const CH = [
     extra: () => [...dayBtn()],
     p: "아파트 100층 높이. 갈매기에게는 평범한 출근길이에요. 노화도와 보길도 사이 바다에 네모난 점들이 보이나요? <b>전복 양식장</b>이에요. 땅에 있을 땐 저 바다 한 칸, 밭 한 뙈기가 그렇게 크고 중요했는데, 겨우 350m 올라왔을 뿐인데 벌써 작아 보여요." },
   { t: "비행기 창가 자리", pv: true, alt: 10.5, liveAlt: "바다 위", go(){
-      pvEnter(); dayTime(); setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setProp("plane"); }, 4500); PV.flyTo({ lat: 34.50, lon: 127.02, alt: 10.5, az: 216, el: -27, fov: 74 }, 6000);
+      pvEnter(); issMode = "iss"; const pt = { lat: 34.50, lon: 127.02, alt: 10.5 }, s = planeSunset(pt);
+      setTimeout(() => { if (CH[cur].t === "비행기 창가 자리") PV.setProp("plane"); }, 4500);
+      PV.flyTo({ ...pt, az: wantNight ? 216 : Math.max(200, Math.min(232, s.az - 15)), el: wantNight ? -27 : -20, fov: 74 }, 6000);
       loadPvPlanes(); let k = 0;
       const upd = () => { PV.setMarkers([...islandMarks(), ...pvPlaneMarks()]); if (++k % 15 === 0) loadPvPlanes(); }; upd(); pvTimer = setInterval(upd, 1000);
-      PV.note(timeChip() + "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요"); },
+      PV.note(timeChip() + (wantNight ? "" : "<br>🌇 구름 위 해넘이 시각으로 맞췄어요") + "<br>✈️ 점은 지금 이 하늘을 실제로 날고 있는 비행기예요"); },
+    photo: "sun", photoLater: true,
     extra: () => [...dayBtn(), ["📡 레이더로 보기", () => $("layer").classList.contains("show") ? closeLayers() : openMap("planes")]],
-    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창 아래로 <b>완도의 섬들</b>이 한눈에 들어와요. 약산도·고금도·신지도·완도, 그 너머 청산도, 맨 끝에 노화도·보길도·소안도. 방금까지 전부였던 섬이 손톱만 해졌어요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요. 저마다 수백 명의 하루를 싣고요." },
-  { t: "달맞이", pv: true, alt: 384400, altNote: "달까지", go(){ pvEnter(); moonScene(moonMode); },
-    extra: () => [
-      ...(moonMode !== "scope" ? [["🔭 망원경으로 당겨 보기", () => { moonMode = "scope"; show(cur); }]] : [["🌕 다시 바다에서 보기", () => { moonMode = "rise"; show(cur); }]]),
-      ["🌍 달까지 지구 몇 개?", () => { const b = $("moonStrip"); if (b) b.classList.toggle("on"); }]],
-    p: () => (moonMode === "scope"
-      ? "망원경으로 당겨 본 달이에요. 1969년 7월 20일, 사람이 처음 발을 디딘 곳이 <b>고요의 바다</b>예요. 그 발자국은 바람이 없어서 지금도 그대로 남아 있어요. 어두운 '바다'들은 옛날 흘러나온 용암이 굳은 들판이고, 밝은 점들은 운석이 떨어진 자리예요."
-      : "노화도 앞바다에서 하는 달맞이예요. 달은 늘 <b>같은 얼굴</b>만 지구 쪽으로 보여줘요. 스스로 한 바퀴 도는 데 걸리는 시간과 지구를 한 바퀴 도는 시간이 똑같아서예요. 보름 무렵엔 달과 해가 바닷물을 한쪽으로 함께 끌어당겨서 노화도 앞바다 물이 가장 많이 들고 나요. 그게 <b>사리</b>예요.") +
-      `<div id="moonStrip"><div class="ms-row">${'<i></i>'.repeat(30)}<b></b></div><small>지구 30개를 줄지어 놓으면 그 끝에 달이 있어요 (평균 38만 4천 km)</small></div>` },
-  { t: "해넘이", pv: true, alt: 1.496e8, altNote: "태양까지", photo: "sun", photoLater: true, go(){ pvEnter(); sunScene(sunMode); },
-    extra: () => [
-      ...(sunMode !== "set" ? [["🌇 노화도 해넘이", () => { sunMode = "set"; show(cur); }]] : []),
-      ...(sunMode !== "rise" ? [["🌅 노화도 해돋이", () => { sunMode = "rise"; show(cur); }]] : []),
-      ...(sunMode !== "orbit" ? [["🛰️ 우주에서 본 해돋이", () => { sunMode = "orbit"; show(cur); }]] : [])],
-    p: () => sunMode === "orbit"
-      ? "우주정거장 높이에서 보는 해돋이예요. 지구 가장자리에 걸린 얇은 공기층이 먼저 붉게, 이어 파랗게 빛나요. 우주인들은 이 장면을 <b>하루에 열여섯 번</b> 봐요. 지구를 감싼 공기는 사과 껍질보다도 얇아요."
-      : `${sunMode === "rise" ? "노화도 앞바다의 해돋이" : "노화도 앞바다의 해넘이"}예요. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건, 낮게 깔려 오는 빛이 공기를 수백 km나 지나오는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 같은 해를 지금 이 순간 지구 어딘가에서는 한낮으로 보고 있어요.` },
+    p: "한라산과 에베레스트를 지나 10km. 여객기 창가 자리예요. 창 아래로 <b>완도의 섬들</b>이 한눈에 들어와요. 약산도·고금도·신지도·완도, 맨 끝에 노화도·보길도·소안도. 방금까지 전부였던 섬이 손톱만 해졌어요.<br><br>창밖 서쪽으로 <b>해가 져요</b>. 지금 보이는 햇빛은 <b>8분 20초 전</b>에 태양을 떠난 빛이에요. 해가 붉은 건 낮게 깔려 오는 빛이 공기를 수백 km 지나는 동안 파란빛은 흩어지고 붉은빛만 남아서예요. 표시된 점들은 <b>지금 이 순간</b> 이 하늘을 나는 진짜 비행기예요." },
   { t: "우주정거장 창밖", pv: true, alt: 420, liveAlt: "땅에서", photo: "iss", photoLater: true, go(){
-      pvEnter(); if (window.ISS3D) ISS3D.warm(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);
+      pvEnter(); if (issMode === "rise"){ sunScene("orbit"); PV.setMarkers([]); return; }
+      if (window.ISS3D) ISS3D.warm(); PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 10, color: "#ffb347" }]);
       const go2 = () => { const c = issCam(); if (!c) { PV.flyTo({ lat: 30, lon: 126.6, alt: 420, az: 20, el: -52, fov: 72 }, 5000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setProp("iss"); }, 4000); return; }
         PV.flyTo({ ...c, el: -52, fov: 72 }, 5000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setProp("iss"); }, 4000); setTimeout(() => { if (CH[cur].t === "우주정거장 창밖") PV.setFollow(() => { const q = issCam(); if (q && Math.random() < 0.01) PV.setPatch(q.lat, q.lon); return q ? { ...q } : null; }); }, 5100); PV.setPatch(c.lat, c.lon); };
       realTime(); loadISS().then(() => { issDayTime(); go2(); }, go2); PV.note(timeChip()); },
-    extra: () => [["📺 우주정거장 생중계", openISSLive]], live: true,
-    p: "땅에서 420km 위. 눈앞에 떠 있는 게 <b>국제우주정거장</b>이에요. 지금도 사람이 저 안에 살아요. 90분에 지구를 한 바퀴씩 돌아요.<br><br>여기서 지구를 본 우주인들은 비슷한 말을 남겼어요. 위에서 보니 <b>국경선이 없더라</b>, 우리가 왜 그렇게 다퉜는지 모르겠더라. 이 마음을 '조망 효과'라고 불러요." },
+    extra: () => [issMode === "iss" ? ["🌅 우주에서 본 해돋이", () => { issMode = "rise"; show(cur); }] : ["🛰️ 다시 우주정거장으로", () => { issMode = "iss"; show(cur); }], ["📺 우주정거장 생중계", openISSLive]], live: true,
+    p: () => issMode === "rise"
+      ? "우주정거장 높이에서 보는 해돋이예요. 지구 가장자리에 걸린 얇은 공기층이 먼저 붉게, 이어 파랗게 빛나요. 90분에 한 바퀴씩 도니까 우주인들은 이 장면을 <b>하루에 열여섯 번</b> 봐요. 지구를 감싼 공기는 사과 껍질보다도 얇아요."
+      : "땅에서 420km 위. 눈앞에 떠 있는 게 <b>국제우주정거장</b>이에요. 지금도 사람이 저 안에 살아요. 90분에 지구를 한 바퀴씩 돌아요.<br><br>여기서 지구를 본 우주인들은 비슷한 말을 남겼어요. 위에서 보니 <b>국경선이 없더라</b>, 우리가 왜 그렇게 다퉜는지 모르겠더라. 이 마음을 '조망 효과'라고 불러요." },
   { t: "멀어지는 지구", pv: true, alt: 30000, liveAlt: "지구에서", go(){
-      dayTime(); PV.setPatch(34, 127);
+      issMode = "iss"; dayTime(); PV.setPatch(34, 127);
       pvEnter(); PV.set({ lat: 30, lon: 126.6, alt: 1500, az: 0, el: -89.9, fov: 60 });
       PV.flyTo({ lat: 30, lon: 126.6, alt: 30000, az: 0, el: -89.9, fov: 44 }, 12000);
       PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "노화도", r: 8, color: "#ffb347", maxAlt: 60000 }, { dir: "moon", kind: "ring", label: "달", r: 10, color: "#cfd8ea" }]); PV.note(timeChip()); },
-    extra: () => [["🌙 달 거리까지 더 멀리", () => PV.flyTo({ alt: 380000, fov: 28 }, 12000)], ["🌍 다시 가까이", () => PV.flyTo({ alt: 30000, fov: 44 }, 8000)]],
+
     p: "한반도 위의 구름은 <b>어제 위성이 실제로 찍은 구름</b>이에요. 멀어질수록 바다도 섬도 나라도 하나의 <b>둥근 공</b>이 돼요. 달 거리에서 지구는 팔을 뻗은 엄지손톱보다 작아요. 국경선은 어디에도 없어요." },
+  { t: "달 곁에서", pv: true, alt: 384400, altNote: "지구에서", photo: "moon", photoLater: true, go(){
+      pvEnter(); PV.setProp(null); PV.setBob(false); const c = moonNearCam();
+      PV.flyTo(c, 9000);
+      PV.setMarkers([{ kind: "ring", lat: 34.19, lon: 126.57, alt: 0, label: "지구 · 우리 집", r: 9, color: "#8fc3ff", maxAlt: 1e7 }]);
+      PV.note(timeChip() + (PV.timeOffset ? "<br>달 뒷면에 햇빛이 드는 날로 옮겨 왔어요" : "")); },
+    extra: () => [["↺ 다시 날아가기", () => show(cur)]],
+    p: "지구에서 38만 km, 달 곁이에요. 노화도 앞바다에서 올려다보던 <b>바로 그 달</b>이에요.<br><br>달은 늘 같은 얼굴만 지구 쪽으로 보여줘요. 스스로 한 바퀴 도는 시간과 지구를 한 바퀴 도는 시간이 똑같아서예요. 그래서 지금 보이는 쪽, <b>달의 뒷면</b>은 땅에서는 아무도 본 적이 없어요. 1968년 아폴로 8호 우주인들이 사람으로는 처음 이 자리에서 달 너머로 떠오르는 지구를 봤어요. 저 작은 파란 공이 우리가 아는 세상 전부예요.<br><br>이렇게 먼 달이 끌어당기는 힘이 노화도 앞바다 물을 하루 두 번 들고 나게 해요. 그게 <b>물때</b>예요." },
   { t: "토성 곁에서", ds: "saturn", alt: 1.4e9, altNote: "지구에서", photo: "saturn", photoLater: true, go(){ dsEnter("saturn"); },
     extra: () => [["↺ 다시 보기", () => DS.replay()]],
     p: "지구에서 14억 km, 토성 곁이에요. 고리는 얼음 조각 수십억 개예요. 토성 뒤 그늘로 돌아 들어가면 햇빛에 비친 고리 너머로 <b>작은 파란 점</b>이 보여요. 2013년 카시니호가 실제로 이 자리에서 지구를 찍었어요." },

@@ -251,7 +251,7 @@ void main(){
 
 // ── 초기화 ──
 let gl, prog, cvs, ovl, oc, U = {}, tex = {}, ready = false, on = false, raf = 0, scale = 0.8, slow = 0, fast = 0, lastTs = 0;
-const state = { lat: 34.262, lon: 126.538, alt: 0.004, az: 150, el: 1, fov: 60 };
+const state = { lat: 34.262, lon: 126.538, alt: 0.004, az: 150, el: 1, fov: 60, roll: 0 };
 let driftT0 = 0, anim = null, timeOffset = 0, bob = false, markers = [], drift = 0, follow = null, lastNote = "";
 const listeners = [];
 
@@ -381,12 +381,13 @@ function camera(s, t){
   const el = s.el + (bob ? 0.6 * Math.sin(t * 0.9) : 0), az = s.az + (drift ? drift * (t - driftT0) : 0);
   const F = norm(add(add(mul(f.east, Math.cos(el*D2R) * Math.sin(az*D2R)), mul(f.north, Math.cos(el*D2R) * Math.cos(az*D2R))), mul(f.up, Math.sin(el*D2R))));
   let Rt = cross(F, f.up); if (len(Rt) < 1e-6) Rt = f.east; Rt = norm(Rt);
-  const Cu = cross(Rt, F);
+  let Cu = cross(Rt, F);
+  if (s.roll){ const cr = Math.cos(s.roll * D2R), sr = Math.sin(s.roll * D2R), r0 = Rt; Rt = add(mul(r0, cr), mul(Cu, sr)); Cu = sub(mul(Cu, cr), mul(r0, sr)); }   // 화면 기울이기
   return { up: f.up, F, Rt, Cu, alt, pos: ecef(s.lat, s.lon, alt), tan: Math.tan(s.fov * D2R / 2) };
 }
 const ease = x => x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2;
 function flyTo(target, ms = 3500){
-  const from = { ...state }, to = { ...state, ...target };
+  const from = { ...state }, to = { ...state, roll: 0, ...target };
   let daz = ((to.az - from.az + 540) % 360) - 180; to.az = from.az + daz;
   let dlon = ((to.lon - from.lon + 540) % 360) - 180; to.lon = from.lon + dlon;
   anim = { from, to, t0: performance.now(), ms };
@@ -396,7 +397,7 @@ function stepAnim(){
   const f = Math.min(1, (performance.now() - anim.t0) / anim.ms), e = ease(f), a = anim.from, b = anim.to;
   const la = Math.log(Math.max(a.alt, 1e-3)), lb = Math.log(Math.max(b.alt, 1e-3));
   state.alt = Math.exp(la + (lb - la) * e);
-  for (const k of ["lat", "lon", "az", "el", "fov"]) state[k] = a[k] + (b[k] - a[k]) * e;
+  for (const k of ["lat", "lon", "az", "el", "fov", "roll"]) state[k] = a[k] + (b[k] - a[k]) * e;
   if (f >= 1) anim = null;
 }
 
@@ -536,7 +537,7 @@ function note(html){ const n = document.getElementById("pvNote"); if (!n) return
 window.PV = {
   show, hide, flyTo, note, azel, astro, ecef, enu,
   get state(){ return state; }, get on(){ return on; }, get ready(){ return ready; },
-  set(s){ anim = null; Object.assign(state, s); },
+  set(s){ anim = null; Object.assign(state, { roll: 0 }, s); },
   setMarkers(m){ markers = m || []; }, setBob(b){ bob = b; }, setDrift(dps){ if (drift) state.az += drift * (performance.now() / 1000 - driftT0); drift = dps; driftT0 = performance.now() / 1000; }, setFollow(fn){ follow = fn; },
   setTimeOffset(ms){ timeOffset = ms; }, setPatch, setProp(n){ if (n !== prop){ prop = n; propT0 = performance.now(); } }, get real(){ return real; }, get anim(){ return !!anim; }, get timeOffset(){ return timeOffset; }, now,
   onFrame(fn){ listeners.push(fn); },
