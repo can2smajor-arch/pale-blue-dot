@@ -33,6 +33,13 @@ const css = `
 #story.short .st-extra::-webkit-scrollbar{display:none}
 #story.short .st-extra button{flex:none}
 #story.short{background:linear-gradient(#060b1a00,#060b1a9e 30%,#060b1ab8)}
+@media (max-height:700px){
+#story{padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+#story.short .st-p{-webkit-line-clamp:2;font-size:14px;line-height:1.5}
+#story.short .st-extra{display:none}
+#story .st-row{margin-top:6px}
+#story .st-row button{padding:8px 12px}
+}
 #share{position:fixed;inset:0;z-index:20;background:#000c;display:none;align-items:center;justify-content:center}
 #share.show{display:flex}
 #share .sh-in{background:#0b1020;border:1px solid #ffffff22;border-radius:18px;padding:18px 18px 14px;width:min(340px,88vw);text-align:center;color:#e9edf8}
@@ -886,13 +893,13 @@ const CH = [
       closeLayers(); hidePhoto(); HX.show(); const t0 = Date.now(); clearInterval(hxTimer);
       const upd = () => { const sec = (Date.now() - t0) / 1000; live(`이 장면을 보는 <b>${sec.toFixed(0)}초</b> 동안 당신은 우주에서 <b>${Math.round(sec * 230).toLocaleString()}km</b>를 움직였어요<br><small>태양이 은하를 도는 빠르기 초속 약 230km · 은하 한 바퀴에 약 2억 3천만 년</small>`); };
       upd(); hxTimer = setInterval(upd, 200); },
-    p: "가만히 앉아 있다고 생각했죠? 태양은 초속 230km로 은하를 돌고, 행성들은 그 둘레를 돌며 따라가요. 그래서 지구가 우주에 그리는 길은 동그라미가 아니라 <b>끝없는 나선</b>이에요. 당신은 태어나서 단 한 번도 같은 자리에 있었던 적이 없어요.<br><br>지구는 1년마다 태양을 한 바퀴 돌고, 그 위의 우리도 봄·여름·가을·겨울을 <b>되풀이하며</b> 살아요. 그런데 지구를 떠나 <b>빛이 되어</b> 나아가면 그 주기에서 벗어나요. 빛은 다시 돌아오지 않고, 빛에게는 시간조차 흐르지 않아요." },
+    p: "지금 가만히 앉아 있나요? 사실 우리는 엄청 빠르게 달리고 있어요. 태양은 <b>1초에 230km</b>씩 은하를 돌고, 지구는 그 태양을 따라 돌아요. 그래서 지구가 지나간 길은 동그라미가 아니라 <b>용수철 같은 나선</b>이에요.<br><br>당신은 태어나서 한 번도 같은 자리에 있었던 적이 없어요. 봄·여름·가을·겨울은 해마다 돌아오지만, 지나간 자리는 다시 오지 않아요. 지구를 떠난 <b>빛</b>만이 그 되풀이에서 벗어나, 돌아오지 않고 나아가요." },
   { t: "창백한 푸른 점", ds: "pbd", alt: 6e9, altNote: "1990년 보이저 1호의 자리", photo: "pbd", photoLater: true, go(){ dsEnter("pbd"); },
     extra: () => [["↺ 다시 보기", () => DS.replay()]],
     p: "1990년 2월 14일, 태양계를 떠나던 보이저 1호가 마지막으로 뒤를 돌아 집을 찍었어요. 60억 km 밖에서 본 지구는 햇빛 줄기 속 <b>화소 하나도 채우지 못하는 점</b>이었어요.<br><br>저 점 위에서 사람들은 더 넓은 땅, 더 많은 돈, 더 높은 자리를 두고 평생을 다퉜어요. 여기서 보면 모두 <b>점 하나 안의 일</b>이에요. 그러니 더 가지려 애쓰기보다, 서로에게 조금 더 다정하면 어떨까요. 우리가 아는 집은 아직 여기 하나뿐이니까요." },
   { t: "별 사이로", ds: "stars", alt: 4.24 * LY_KM, altNote: "가장 가까운 별까지", photo: "stars", photoLater: true, go(){ dsEnter("stars"); },
     extra: () => [["↺ 다시 보기", () => DS.replay()]],
-    p: "태양계를 벗어나 뒤돌아보면, 태양은 수많은 별 가운데 <b>평범한 별 하나</b>가 돼요. 거꾸로 말하면 <b>밤하늘의 별 하나하나가 저마다의 태양</b>이에요. 우리 은하에만 태양이 수천억 개 있는 셈이에요. 가장 가까운 이웃 별 알파 센타우리까지 4.24광년. 보이저 1호의 빠르기로 가도 <b>7만 5천 년</b>이 걸려요." },
+    p: "태양계를 벗어나 뒤돌아보면, 태양은 수많은 별 가운데 <b>평범한 별 하나</b>가 돼요. 거꾸로 말하면 <b>밤하늘의 별 하나하나가 저마다의 태양</b>이에요. 우리 은하에만 태양이 수천억 개 있는 셈이에요. 가장 가까운 이웃 별 프록시마 센타우리까지 4.24광년. 보이저 1호의 빠르기로 가도 <b>7만 5천 년</b>이 걸려요." },
   { t: "우리 은하", ds: "galaxy", alt: 26000 * LY_KM, altNote: "은하 중심까지", photo: "milkyway", photoLater: true, go(){ dsEnter("galaxy"); },
     extra: () => [["↺ 다시 보기", () => DS.replay()]],
     p: "그 별들이 수천억 개 모여 소용돌이를 이룬 곳이 우리 은하예요. 태양은 중심에서 2만 6천 광년 떨어진 나선팔 한 귀퉁이에 있어요. 은하를 한 바퀴 도는 데 <b>2억 3천만 년</b>이 걸려요." },
@@ -920,7 +927,7 @@ function typeOut(el){
   el.onclick = () => el.querySelectorAll(".tw").forEach(x => { x.style.animation = "none"; x.style.opacity = 1; });
 }
 // ── 녹음한 내레이션(이창훈 주무관 목소리): vo/v<장>_<자막 번호>.mp3 ──
-const VO = new Set(["0_0", "0_1", "0_2", "10_0", "10_1", "10_2", "11_0", "11_1", "11_2", "11_3", "12_0", "12_1", "12_2", "13_0", "13_1", "13_2", "13_3", "13_4", "13_5", "13_7", "1_0", "1_1", "1_2", "2_0", "2_1", "2_2", "2_3", "2_4", "2_5", "3_0", "3_1", "3_2", "3_3", "3r_0", "3r_1", "3r_2", "4_0", "4_1", "4_2", "5_0", "5_1", "5_2", "5_3", "5_4", "5_5", "5_6", "6_0", "6_1", "6_2", "7_0", "7_1", "7_2", "7_3", "7_4", "7_5", "8_0", "8_1", "8_2", "8_3", "8_4", "8_5", "9_0", "9_1", "9_2"]);
+const VO = new Set(["0_0", "0_1", "0_2", "10_0", "10_1", "10_2", "11_0", "11_1", "11_2", "11_3", "12_0", "12_1", "12_2", "13_0", "13_1", "13_2", "13_3", "13_4", "13_5", "13_7", "1_0", "1_1", "1_2", "2_0", "2_1", "2_2", "2_3", "2_4", "2_5", "3_0", "3_1", "3_2", "3_3", "3r_0", "3r_1", "3r_2", "4_0", "4_1", "4_2", "5_0", "5_1", "5_2", "5_3", "5_4", "5_5", "5_6", "6_0", "6_1", "6_2", "8_0", "8_1", "8_2", "8_3", "8_4", "8_5", "9_0", "9_1"]);
 const voAudio = new Audio(); voAudio.preload = "auto";
 function voKey(i, k){ const c = CH[i]; return i + (c.t === "우주정거장 창밖" && issMode === "rise" ? "r" : "") + "_" + k; }
 function playVO(key, done){
@@ -981,7 +988,7 @@ function autoRun(){
         const after = ok => { if (!auto || cur !== i0) return; autoTimer = setTimeout(step, ok ? (first ? Math.max(700, lead - 1500) : 900) : Math.max(700, d - (Date.now() - t1))); };
         // 녹음이 있으면 녹음으로, 녹음이 있는 장의 숫자 줄(볼 때마다 바뀜)은 조용히 자막만, 그 밖은 기계 목소리로
         if (VO.has(key)){ playVO(key, ok => ok ? after(true) : speak(s, after)); return; }
-        if ([...VO].some(x => x.startsWith(voKey(i0, "")))){ after(false); return; }
+        if (VO.size){ after(false); return; }   // 녹음이 없는 줄은 기계 목소리로 바꾸지 않고 자막만 조용히 (목소리가 바뀌면 몰입이 깨짐)
         speak(s, ok => { if (!auto || cur !== i0) return;
           // 목소리가 안 나오면(오류) 글 길이만큼 기다렸다 넘어감
           const rest = ok ? (first ? Math.max(700, lead - 1500) : 700) : Math.max(700, d - (Date.now() - t1));

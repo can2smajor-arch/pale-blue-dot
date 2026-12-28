@@ -154,7 +154,7 @@ function buildStars(){
   const ac = sprite(DOT, 0xffe8c0, 0.9); ac.position.copy(acen); S.add(ac);
   const sirius = new THREE.Vector3(-0.75, 0.45, 0.3).normalize().multiplyScalar(8.6), si = sprite(DOT, 0xd8e6ff, 1.3); si.position.copy(sirius); S.add(si);
   return { scene: S, sun, acen, sirius, dur: 24,
-    enter(){ this.lSun = label("태양", "우리의 별", "gold"); this.lAc = label("알파 센타우리", "가장 가까운 이웃 별 · 4.24광년"); this.lAc.pos.copy(this.acen); this.lSi = label("시리우스", "8.6광년"); this.lSi.pos.copy(this.sirius); },
+    enter(){ this.lSun = label("태양", "우리의 별", "gold"); this.lAc = label("프록시마 센타우리", "가장 가까운 이웃 별 · 4.24광년"); this.lAc.pos.copy(this.acen); this.lSi = label("시리우스", "8.6광년"); this.lSi.pos.copy(this.sirius); },
     update(t){
       // 태양 곁에서 출발해 뒤돌아보며 멀어짐 → 태양이 별무리 속 점 하나가 됨
       const f = ease(clamp01(t / 20)), d = Math.exp(lerp(Math.log(0.02), Math.log(40), f));
