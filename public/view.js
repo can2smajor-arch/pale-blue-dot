@@ -113,9 +113,9 @@ vec3 earthSurf(vec3 n, vec3 d, float camH){
     vec2 pu = vec2(mod(lon - uPatch.x + 360.0, 360.0), uPatch.y - lat) / uPatch.zw;
     if (pu.x > 0.0 && pu.x < 1.0 && pu.y > 0.0 && pu.y < 1.0){
       vec3 pc = texture2D(tPatch, pu).rgb;
-      float w = smoothstep(0.0, 0.08, pu.x) * smoothstep(1.0, 0.92, pu.x) * smoothstep(0.0, 0.08, pu.y) * smoothstep(1.0, 0.92, pu.y);
+      vec2 pd = (pu - 0.5) * vec2(1.0, 1.15); float w = 1.0 - smoothstep(0.18, 0.47, length(pd) + (fbm(pu * 9.0) - 0.5) * 0.12);   // 네모 경계가 안 보이게 둥글고 넓게, 가장자리는 불규칙하게 흐림
       w *= smoothstep(0.02, 0.06, dot(pc, vec3(0.33)));                        // 자료가 빈 검은 곳은 건너뜀
-      c = mix(c, pow(pc, vec3(0.9)) * 1.1, w); cl *= 1.0 - w;
+      w *= 0.85; c = mix(c, pc, w); cl *= 1.0 - w;   // 밝기를 올리지 않아 둘레와 색이 이어지게
     }
   }
   // 노화도 둘레: 실제 해안선·위성 사진

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script>/* 저사양 기기 판단: 메모리 4GB 이하이거나 코어 4개 이하 */ window.PBD_LOW = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || false;</script>
+<script>
+const INTRO_UP = () => !!document.getElementById("intro");   // 첫 화면 글 위로 이름표가 비치지 않게/* 저사양 기기 판단: 메모리 4GB 이하이거나 코어 4개 이하 */ window.PBD_LOW = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || false;</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#060916">
 <link rel="icon" href="/favicon.png">
@@ -532,8 +533,8 @@ function drawPlanet(k, x, y, r){
       if (p.Z > 0.05){ const px = x + p.X*r, py = y + p.Y*r, ss = subsolar(), la = 34.2*D2R,
           day = Math.cos(la)*Math.cos(ss.lat)*Math.cos(126.6*D2R - ss.lon) + Math.sin(la)*Math.sin(ss.lat) > 0;
         ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.arc(px, py, 3, 0, 7); ctx.fill(); ctx.strokeStyle = "#000a"; ctx.stroke();
-        ctx.font = "bold 12px sans-serif"; ctx.fillText(`노화도 ${day ? "☀️" : "🌙"}`, px + 6, py - 6); }
-      if (window.afterEarth) window.afterEarth(x, y, r, rot, Lx, Lu, Lz); }
+        ctx.font = "bold 12px sans-serif"; if (!INTRO_UP()) ctx.fillText(`노화도 ${day ? "☀️" : "🌙"}`, px + 6, py - 6); }
+      if (window.afterEarth && !INTRO_UP()) window.afterEarth(x, y, r, rot, Lx, Lu, Lz); }
     return;
   }
   if (k === "sun"){
@@ -699,7 +700,7 @@ function frame(now){
   const labelOrder = [selected, "sun", "earth", "edge", "gc", "andromeda", "virgo", "oort", "voyager1", "moon", "mars", "jupiter", "saturn", "venus", "mercury", "uranus", "neptune", "pluto",
     "voyager2", "proxima", "sirius", "vega", "altair", "polaris", "betelgeuse", "pleiades", "orion", "alphacen", "barnard", "lmc", "smc", "m33"];
   const placed = [], done = new Set();
-  for (const k of labelOrder){
+  for (const k of (INTRO_UP() ? [] : labelOrder)){
     if (!k || done.has(k)) continue; done.add(k);
     const s = screen[k]; if (!s) continue; const [x, y, r] = s;
     if (x < -20 || x > W + 20 || y < -10 || y > H + 10) continue;

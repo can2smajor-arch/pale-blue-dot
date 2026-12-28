@@ -52,12 +52,23 @@ function galaxyTex(kind, seed){
 // ── 이름표 ──
 function label(text, sub, cls = ""){ const d = document.createElement("div"); d.className = "dsl " + cls; d.innerHTML = `<i></i><b>${text}</b>${sub ? `<small>${sub}</small>` : ""}`; $("dsLabels").appendChild(d); const L = { d, pos: new THREE.Vector3(), show: 1 }; labels.push(L); return L; }
 function placeLabels(){
-  const v = new THREE.Vector3();
-  for (const L of labels){
+  // 이름표끼리 겹치면 덜 중요한 것을 잠시 숨기고, 화면 오른쪽 밖으로 나가면 왼쪽으로 붙임
+  const v = new THREE.Vector3(), rank = L => /\bbig\b/.test(L.d.className) ? 0 : /\bblue\b/.test(L.d.className) ? 1 : /\bgold\b/.test(L.d.className) ? 2 : 3;
+  const placed = [];
+  for (const L of [...labels].sort((p, q) => rank(p) - rank(q))){
     v.copy(L.pos).project(cam);
-    const vis = L.show > 0.01 && v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    let vis = L.show > 0.01 && v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    if (vis){
+      const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+      if (x < 6 || x > W - 6) vis = false;
+      if (L.tw == null){ const b = L.d.querySelector("b"), s = L.d.querySelector("small"); L.tw = Math.max(b ? b.offsetWidth : 0, s ? s.offsetWidth : 0) || 80; L.th = s ? 32 : 18; }
+      const left = x + 20 + L.tw > W - 6 && x - 20 - L.tw > 6;
+      const x0 = left ? x - 20 - L.tw : x - 10, x1 = left ? x + 10 : x + 20 + L.tw, y0 = y - 10, y1 = y - 10 + L.th;
+      if (!vis) {}
+      else if (L.show > 0.5 && placed.some(r => x0 < r[2] && r[0] < x1 && y0 < r[3] && r[1] < y1)) vis = false;
+      else { placed.push([x0, y0, x1, y1]); L.d.classList.toggle("left", left); L.d.style.transform = `translate(${x}px, ${y}px)`; }
+    }
     L.d.style.opacity = vis ? L.show : 0;
-    if (vis) L.d.style.transform = `translate(${(v.x + 1) / 2 * W}px, ${(1 - v.y) / 2 * H}px)`;
   }
 }
 function clearLabels(){ for (const L of labels) L.d.remove(); labels = []; }
@@ -247,6 +258,7 @@ function init(){
   .dsl{position:absolute;left:0;top:0;white-space:nowrap;transition:opacity .4s;color:#fff;font-size:12px;text-shadow:0 1px 4px #000,0 0 8px #000}
   .dsl i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border:1.2px solid #ffffffaa;border-radius:50%}
   .dsl b{position:absolute;left:14px;top:-9px;font-weight:700}.dsl small{position:absolute;left:14px;top:7px;color:#cfd8ea;font-size:10.5px}
+  .dsl.left b,.dsl.left small{left:auto;right:14px;text-align:right}.dsl.big.left b,.dsl.big.left small{right:20px}
   .dsl.blue i{border-color:#7fc4ff}.dsl.blue b{color:#bfe4ff}.dsl.gold i{border-color:#ffd27a}.dsl.gold b{color:#ffe2a8}
   .dsl.big i{left:-14px;top:-14px;width:28px;height:28px;border-width:1.6px;animation:dsp 2s ease-in-out infinite}.dsl.big b{left:20px;font-size:14px}.dsl.big small{left:20px;font-size:11.5px}
   @keyframes dsp{50%{transform:scale(1.25);opacity:.6}}`;

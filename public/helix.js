@@ -73,12 +73,19 @@ function frame(ts){
   const sq = proj(S); if (sq){ const r = 26 * sq[2] + 14; g.globalAlpha = 1; g.drawImage(glow("#ffb648", 64), sq[0] - r * 2, sq[1] - r * 2, r * 4, r * 4); g.drawImage(glow("#fff3d0", 32), sq[0] - r * 0.6, sq[1] - r * 0.6, r * 1.2, r * 1.2); }
   // 행성과 이름
   g.font = "600 11px sans-serif"; g.textBaseline = "middle";
+  const LB = [];
   for (const p of P){ const q = proj(planetAt(p, t)); if (!q) continue; const r = Math.max(1.6, p.size * q[2] * 1.5), earth = p.name === "지구";
     g.globalCompositeOperation = "lighter"; g.globalAlpha = 1; g.drawImage(glow(p.col, 32), q[0] - r * 3, q[1] - r * 3, r * 6, r * 6);
     g.globalCompositeOperation = "source-over"; g.fillStyle = p.col; g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fill();
     if (earth){ g.strokeStyle = "#7fc4ff"; g.globalAlpha = 0.9; g.lineWidth = 1.2; g.beginPath(); g.arc(q[0], q[1], r + 7 + Math.sin(t * 3) * 1.5, 0, 7); g.stroke(); }
-    g.globalAlpha = earth ? 1 : 0.7; g.fillStyle = earth ? "#bfe4ff" : "#e8d6b0"; g.font = earth ? "700 13px sans-serif" : "600 10.5px sans-serif";
-    g.fillText(earth ? "지구 · 우리는 여기" : p.name, q[0] + r + (earth ? 12 : 6), q[1]); }
+    LB.push({ earth, r, q, name: earth ? "지구 · 우리는 여기" : p.name }); }
+  // 이름표: 지구부터, 겹치면 건너뛰고, 오른쪽 밖으로 나가면 왼쪽에 씀
+  const placed = [];
+  for (const L of LB.sort((a, b) => b.earth - a.earth)){
+    g.font = L.earth ? "700 13px sans-serif" : "600 10.5px sans-serif"; const w = g.measureText(L.name).width, gap = L.r + (L.earth ? 12 : 6);
+    const left = L.q[0] + gap + w > W - 6, x0 = left ? L.q[0] - gap - w : L.q[0] + gap, y0 = L.q[1] - 8, y1 = L.q[1] + 8;
+    if (placed.some(p => x0 < p[2] && p[0] < x0 + w && y0 < p[3] && p[1] < y1)) continue; placed.push([x0, y0, x0 + w, y1]);
+    g.globalAlpha = L.earth ? 1 : 0.7; g.fillStyle = L.earth ? "#bfe4ff" : "#e8d6b0"; g.fillText(L.name, x0, L.q[1]); }
   // 진행 방향
   const a1 = proj([S[0] + 70, 0, 0]), a2 = proj([S[0] + 130, 0, 0]);
   if (a1 && a2){ g.globalAlpha = 0.75; g.strokeStyle = "#ffe2a8"; g.fillStyle = "#ffe2a8"; g.lineWidth = 1.2; g.setLineDash([4, 5]); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(a2[0], a2[1]); g.stroke(); g.setLineDash([]);
