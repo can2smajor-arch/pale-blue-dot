@@ -113,9 +113,9 @@ vec3 earthSurf(vec3 n, vec3 d, float camH){
     vec2 pu = vec2(mod(lon - uPatch.x + 360.0, 360.0), uPatch.y - lat) / uPatch.zw;
     if (pu.x > 0.0 && pu.x < 1.0 && pu.y > 0.0 && pu.y < 1.0){
       vec3 pc = texture2D(tPatch, pu).rgb;
-      vec2 pd = (pu - 0.5) * vec2(1.0, 1.15); float w = 1.0 - smoothstep(0.18, 0.47, length(pd) + (fbm(pu * 9.0) - 0.5) * 0.12);   // 네모 경계가 안 보이게 둥글고 넓게, 가장자리는 불규칙하게 흐림
+      vec2 pd = (pu - 0.5) * vec2(1.0, 1.15); float w = 1.0 - smoothstep(0.08, 0.46, length(pd) + (fbm(pu * 9.0) - 0.5) * 0.12);   // 네모 경계가 안 보이게 둥글고 넓게, 가장자리는 불규칙하게 흐림
       w *= smoothstep(0.02, 0.06, dot(pc, vec3(0.33)));                        // 자료가 빈 검은 곳은 건너뜀
-      w *= 0.85; c = mix(c, pc, w); cl *= 1.0 - w;   // 밝기를 올리지 않아 둘레와 색이 이어지게
+      w *= 0.7; c = mix(c, pc, w); cl *= 1.0 - w;   // 밝기를 올리지 않아 둘레와 색이 이어지게
     }
   }
   // 노화도 둘레: 실제 해안선·위성 사진
@@ -302,7 +302,7 @@ function init(){
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 40, 60, 255]));
     for (const [k, v2] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v2); }
   gl.uniform1f(U.uHmax, 0.5); gl.uniform1f(U.uSatOn, 0); gl.uniform1f(U.uPatchOn, 0);
-  Promise.all(Object.values(tex)).then(() => { ready = true; loadReal(); setPatch(34, 127); });
+  Promise.all(Object.values(tex)).then(() => { ready = true; loadReal(); if (new URLSearchParams(location.search).get("rec") !== "1") setPatch(34, 127); });   // 녹화용 화면에서는 어제 구름 조각을 쓰지 않음 (경계가 비치지 않게)
   addEventListener("resize", resize); resize();
   return true;
 }

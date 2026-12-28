@@ -55,6 +55,8 @@ body.storying #steps, body.storying #nav, body.storying #card, body.storying #hu
 /* 녹화용 (?play=short&rec=1): 장면과 자막만 */
 body.rec #story .st-row, body.rec #story .st-dots, body.rec #story .st-x, body.rec #story .st-snd, body.rec #story .st-fold, body.rec #story .st-extra, body.rec .toast, body.rec #toast{display:none!important}
 body.rec #story .st-p{cursor:default}
+body.rec.deck #story{bottom:41vh}   /* 배 갑판 장면: 흰 난간·구명환과 겹치지 않게 난간 위 바다 쪽으로 */
+body.rec #pvNote{left:64px}   /* 화면 왼쪽 가장자리 손잡이에 글자가 가리지 않게 */
 body.rec #story{bottom:27vh;padding-bottom:12px;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}   /* 릴스·쇼츠 화면 아래 25%는 설명 글과 단추가 가리므로 자막을 그 위로 */
 body.rec #story .st-p, body.rec #story .st-t, body.rec #story .st-alt{text-shadow:0 0 2px #000,0 1px 4px #000,0 0 12px #000,0 0 24px #000b}
 #layer{position:fixed;inset:0;z-index:4;display:none;background:#02030a}
@@ -1009,6 +1011,7 @@ function autoRun(){
 function live(html){ const el = $("stLive"); el.innerHTML = html; el.classList.toggle("show", !!html); }
 function show(i){
   i = Math.max(0, Math.min(CH.length - 1, i)); cur = i; const c = CH[i];
+  document.body.classList.toggle("deck", i === 0 || i === CH.length - 1);   // 배 갑판 장면 표시 (녹화용 화면에서 자막을 난간 위로)
   $("story").classList.add("short"); foldUI(); autoUI(); voiceUI();
   $("stT").textContent = `${i + 1} / ${CH.length} · ${c.t}`;
   $("stP").innerHTML = typeof c.p === "function" ? c.p() : c.p; $("stP").scrollTop = 0; typeOut($("stP")); if (auto) autoRun();
