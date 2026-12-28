@@ -52,6 +52,9 @@ const css = `
 #story .st-extra{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
 #story .st-extra button{border-radius:999px;padding:7px 12px;font-size:12.5px;border:1px solid #ffffff30;background:#ffffff12;color:var(--ink)}
 body.storying #steps, body.storying #nav, body.storying #card, body.storying #hud{display:none!important}
+/* 녹화용 (?play=short&rec=1): 장면과 자막만 */
+body.rec #story .st-row, body.rec #story .st-dots, body.rec #story .st-x, body.rec #story .st-snd, body.rec #story .st-fold, body.rec #story .st-extra, body.rec .toast, body.rec #toast{display:none!important}
+body.rec #story .st-p{cursor:default}
 #layer{position:fixed;inset:0;z-index:4;display:none;background:#02030a}
 #layer.show{display:block}
 #map{position:absolute;inset:0}
@@ -985,7 +988,7 @@ function autoRun(){
     if (k < caps.length){ const s = caps[k++], el = $("stP"); el.innerHTML = s; typeOut(el);
       let d = Math.max(3800, s.replace(/<[^>]+>/g, "").length * 105 + 1300) + (k === 1 ? lead : 0);
       if (voiceOn){ const first = k === 1, t1 = Date.now(), key = voKey(i0, pick[k - 1]);
-        const after = ok => { if (!auto || cur !== i0) return; autoTimer = setTimeout(step, ok ? (first ? Math.max(700, lead - 1500) : 900) : Math.max(700, d - (Date.now() - t1))); };
+        const after = ok => { if (!auto || cur !== i0) return; autoTimer = setTimeout(step, ok ? (first ? Math.max(700, lead - (shortMode ? 1900 : 1500)) : (shortMode ? 450 : 900)) : Math.max(700, d - (Date.now() - t1))); };   // 짧게 보기는 줄 사이를 줄여 3분 안에
         // 녹음이 있으면 녹음으로, 녹음이 있는 장의 숫자 줄(볼 때마다 바뀜)은 조용히 자막만, 그 밖은 기계 목소리로
         if (VO.has(key)){ playVO(key, ok => after(ok)); return; }
         if (VO.size){ after(false); return; }   // 녹음이 없는 줄은 기계 목소리로 바꾸지 않고 자막만 조용히 (목소리가 바뀌면 몰입이 깨짐)
