@@ -55,7 +55,7 @@ body.storying #steps, body.storying #nav, body.storying #card, body.storying #hu
 /* 녹화용 (?play=short&rec=1): 장면과 자막만 */
 body.rec #story .st-row, body.rec #story .st-dots, body.rec #story .st-x, body.rec #story .st-snd, body.rec #story .st-fold, body.rec #story .st-extra, body.rec .toast, body.rec #toast{display:none!important}
 body.rec #story .st-p{cursor:default}
-body.rec #story{bottom:27vh;padding-bottom:12px;background:none!important}   /* 릴스·쇼츠 화면 아래 25%는 설명 글과 단추가 가리므로 자막을 그 위로 */
+body.rec #story{bottom:27vh;padding-bottom:12px;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}   /* 릴스·쇼츠 화면 아래 25%는 설명 글과 단추가 가리므로 자막을 그 위로 */
 body.rec #story .st-p, body.rec #story .st-t, body.rec #story .st-alt{text-shadow:0 0 2px #000,0 1px 4px #000,0 0 12px #000,0 0 24px #000b}
 #layer{position:fixed;inset:0;z-index:4;display:none;background:#02030a}
 #layer.show{display:block}
