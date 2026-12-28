@@ -253,13 +253,13 @@ function init(){
   document.head.appendChild(st);
   const ph = document.getElementById("photo");
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
-  renderer.domElement.id = "ds"; renderer.domElement.style.display = "";   // three.js가 넣는 display:block 을 지워야 숨기기(.show 빼기)가 먹음 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
+  renderer.domElement.id = "ds"; renderer.domElement.style.display = ""; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;   // display:block(three.js 기본값)을 지워야 숨기기가 먹음
   document.body.insertBefore(renderer.domElement, ph || null);
   const lab = document.createElement("div"); lab.id = "dsLabels"; document.body.insertBefore(lab, ph || null);
   cam = new THREE.PerspectiveCamera(55, 1, 0.01, 1e7);
   addEventListener("resize", size); size();
 }
-function size(){ if (!renderer) return; W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); cam.aspect = W / H;
+function size(){ if (!renderer) return; W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, window.PBD_LOW ? 1.25 : 2)); renderer.setSize(W, H, false); cam.aspect = W / H;
   cam.setViewOffset(W, H, 0, H * 0.15, W, H);   // 화면 중심을 위로: 아래 글 상자에 가리지 않게
   cam.updateProjectionMatrix(); }
 function frame(ts){
@@ -277,6 +277,10 @@ window.DS = {
   replay(){ t0 = performance.now(); },
   _seek(sec){ t0 = performance.now() - sec * 1000; },
   hide(){ on = false; cancelAnimationFrame(raf); clearLabels(); if (renderer){ renderer.domElement.classList.remove("show"); $("dsLabels").classList.remove("show"); } },
+  // 깊은 우주 장을 다 지나면 그래픽 메모리를 돌려줌 (다시 오면 새로 만듦)
+  release(){ this.hide(); if (!renderer) return; try { Object.values(built).forEach(s => s.scene && s.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach(x => { for (const k in x) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose(); }); }));
+    renderer.dispose(); renderer.forceContextLoss(); } catch (e) {}
+    renderer.domElement.remove(); const l = $("dsLabels"); if (l) l.remove(); removeEventListener("resize", size); renderer = null; for (const k in built) delete built[k]; },
   get on(){ return on; }
 };
 window.dispatchEvent(new Event("ds-ready"));

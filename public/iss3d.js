@@ -60,7 +60,7 @@ function init(){
 function render(W, H, t, sun, earth, light){
   init();
   if (!ready) return null;
-  const d = Math.min(devicePixelRatio || 1, 1.6), w = Math.round(W * d), h = Math.round(H * d);
+  const d = Math.min(devicePixelRatio || 1, window.PBD_LOW ? 1.1 : 1.6), w = Math.round(W * d), h = Math.round(H * d);
   if (cv.width !== w || cv.height !== h){ R.setSize(w, h, false); }
   cam.aspect = W / H; cam.updateProjectionMatrix();
   // 화면 위쪽 1/4 지점에, 화면 너비의 약 88%로

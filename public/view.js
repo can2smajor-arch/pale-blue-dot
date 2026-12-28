@@ -154,12 +154,12 @@ void main(){
     vec3 dl = vec3(dot(d, uE), dot(d, uN), dot(d, uU));
     float t = 0.001, tmax = tE > 0.0 ? min(tE * 1.02, 90.0) : 90.0, last = 0.0;
     vec3 p; bool hit = false;
-    for (int i = 0; i < 380; i++){
+    for (int i = 0; i < 520; i++){
       p = uCamL + dl * t;
       float s = surfZ(p.xy);
       if (p.z < s){ hit = true; break; }
       if (t > tmax || (dl.z > 0.0 && p.z > uHmax + 0.05)) break;
-      last = max(0.0012, t * 0.017) + max(0.0, (p.z - s) * 0.4);
+      last = max(0.0010, t * 0.011) + max(0.0, (p.z - s) * 0.4);   // 촘촘히 걸어 먼 섬 윤곽이 계단지지 않게
       t += last;
     }
     if (hit){
@@ -171,7 +171,7 @@ void main(){
       vec2 uv = p.xy / (uRegHalf * 2.0) + 0.5; vec4 rg = texture2D(tReg, vec2(uv.x, 1.0 - uv.y));
       float li = dot(wn, uSun), day = smoothstep(-0.12, 0.15, li);
       vec3 c;
-      if (rg.g < 0.995){
+      if (h < 0.0025){   // 높이로 바다/땅을 가름 (해안 경계가 띠처럼 뜨지 않게)
         // 바다: 잔물결 + 하늘 반사
         vec2 w = p.xy * 260.0;
         float n1 = vnoise(w + uT * 0.6) - 0.5 + (vnoise(w * 3.7 + uT * 1.4) - 0.5) * 0.5, n2 = vnoise(w * 2.3 - uT * 0.9) - 0.5 + (vnoise(w * 5.1 - uT * 1.1) - 0.5) * 0.5;
@@ -250,11 +250,13 @@ void main(){
 }`;
 
 // ── 초기화 ──
-let gl, prog, cvs, ovl, oc, U = {}, tex = {}, ready = false, on = false, raf = 0, scale = 0.8, slow = 0, fast = 0, lastTs = 0;
+let gl, prog, cvs, ovl, oc, U = {}, tex = {}, ready = false, on = false, raf = 0, scale = 0.8, slow = 0, fast = 0, lastTs = 0, lockScale = false;
 const state = { lat: 34.262, lon: 126.538, alt: 0.004, az: 150, el: 1, fov: 60, roll: 0 };
 let driftT0 = 0, anim = null, timeOffset = 0, bob = false, markers = [], drift = 0, follow = null, lastNote = "";
 const listeners = [];
 
+// 저사양 기기: 큰 그림(지구 4096)을 2048로 줄여 그래픽 메모리 아끼기
+function shrink(im, w){ const c = document.createElement("canvas"); c.width = w; c.height = Math.round(im.height * w / im.width); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c; }
 function makeTex(unitIdx, url, wrap){
   return new Promise(res => {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unitIdx); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -263,7 +265,7 @@ function makeTex(unitIdx, url, wrap){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const im = new Image(); im.crossOrigin = "anonymous";
     im.onload = () => { gl.activeTexture(gl.TEXTURE0 + unitIdx); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, /nohwa-1024/.test(url) ? regCanvas(im, 1024).c : im); res(true); };
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, /nohwa-1024/.test(url) ? regCanvas(im, 1024).c : (window.PBD_LOW && im.width > 2048) ? shrink(im, 2048) : im); res(true); };
     im.onerror = () => res(false); im.src = url;
   });
 }
@@ -337,9 +339,9 @@ async function loadReal(){
     }
   } catch (e) { console.warn("sat", e); }
   try {
-    const m = await mosaic("dem", 11), base = await loadImg("view/nohwa-1024.png");
+    const m = await mosaic("dem", window.PBD_LOW ? 11 : 12), base = await loadImg("view/nohwa-1024.png");   // 보통 기기는 더 촘촘한 높이 자료(약 30m)
     if (m && base){
-      const N = 1280, src = m.g.getImageData(0, 0, m.c.width, m.c.height), W = m.c.width, H = m.c.height, D = src.data;
+      const N = window.PBD_LOW ? 1280 : 2048, src = m.g.getImageData(0, 0, m.c.width, m.c.height), W = m.c.width, H = m.c.height, D = src.data;
       const hgt = (x, y) => { x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(H - 1, y)); const k = (y * W + x) * 4; return D[k] * 256 + D[k + 1] + D[k + 2] / 256 - 32768; };
       const { c: o, g } = regCanvas(base, N);
       const im = g.getImageData(0, 0, N, N), P = im.data; let top = 0;
@@ -411,8 +413,8 @@ function frame(ts){
   if (!on) return; raf = requestAnimationFrame(frame);
   // 기기 성능에 맞춰 선명도 조절
   const dtf = ts - lastTs; lastTs = ts;
-  if (dtf > 45 && dtf < 500){ if (++slow > 12 && scale > 0.4){ scale *= 0.82; slow = 0; resize(); } } else slow = Math.max(0, slow - 1);
-  if (dtf < 20){ if (++fast > 240 && scale < 1){ scale = Math.min(1, scale * 1.12); fast = 0; resize(); } } else fast = 0;
+  if (lockScale){} else if (dtf > 45 && dtf < 500){ if (++slow > 12 && scale > 0.5){ scale = Math.max(0.5, scale * 0.85); slow = 0; resize(); } } else slow = Math.max(0, slow - 1);
+  if (!lockScale && dtf < 20){ if (++fast > 240 && scale < 1){ scale = Math.min(1, scale * 1.12); fast = 0; resize(); } } else fast = 0;
   stepAnim();
   if (follow) { const p = follow(); if (p && !anim) Object.assign(state, p); }
   const t = ts / 1000, c = camera(state, t), A = astro(now());
@@ -546,6 +548,7 @@ window.PV = {
   setMarkers(m){ markers = m || []; }, setBob(b){ bob = b; }, setDrift(dps){ if (drift) state.az += drift * (performance.now() / 1000 - driftT0); drift = dps; driftT0 = performance.now() / 1000; }, setFollow(fn){ follow = fn; },
   setTimeOffset(ms){ timeOffset = ms; }, setPatch, setProp(n){ if (n !== prop){ prop = n; propT0 = performance.now(); } }, get real(){ return real; }, get anim(){ return !!anim; }, get timeOffset(){ return timeOffset; }, now,
   onFrame(fn){ listeners.push(fn); },
+  _scale(s){ scale = s; lockScale = true; resize(); },   // 시험용: 선명도 고정
   supported(){ try { const c = document.createElement("canvas"); return !!(c.getContext("webgl") || c.getContext("experimental-webgl")); } catch (e) { return false; } },
   REG
 };

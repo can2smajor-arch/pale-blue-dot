@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>/* 저사양 기기 판단: 메모리 4GB 이하이거나 코어 4개 이하 */ window.PBD_LOW = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || false;</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#060916">
 <link rel="icon" href="/favicon.png">
@@ -116,6 +117,7 @@
   <button id="startStory">📖 이야기로 떠나기</button><br>
   <button id="autoStory" style="background:none;border:1px solid #ffb34799;color:#ffd79a;margin-top:10px;font-size:15px;padding:9px 18px">▶ 자동으로 끝까지 보기</button>
   <button id="voiceStory" style="background:none;border:1px solid #8fc3ff99;color:#cfe6ff;margin-top:10px;font-size:15px;padding:9px 18px">▶ 읽어 주며 끝까지 보기</button><br>
+  <button id="shortStory" style="background:none;border:1px solid #ffffff55;color:#e9edf8;margin-top:10px;font-size:15px;padding:9px 18px">▶ 3분 짧게 보기</button><br>
   <div style="font-size:12px;color:#8d97ad;margin:8px 0 2px">🎧 소리와 함께 보면 더 좋아요</div>
   <button id="start" style="background:#ffffff18;color:#eef2fb;margin-top:10px">🔭 자유롭게 둘러보기</button><br>
   <button id="shareIntro" onclick="window.openShare && openShare()" style="background:none;border:1px solid #ffffff40;color:#cfe3ff;margin-top:14px;font-size:14px;padding:8px 16px">📤 나누기 · QR</button>
@@ -914,6 +916,7 @@ requestAnimationFrame(frame);
 document.getElementById("startStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(); };
 document.getElementById("autoStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true); };
 document.getElementById("voiceStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true, true); };
+document.getElementById("shortStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true, true, true); };
 document.getElementById("start").onclick = () => {
   document.getElementById("intro").remove(); select("earth");
   setTimeout(() => { goStep(1); setTimeout(() => showToast("'더 멀리 ▶'를 누르면 한 단계씩 나가요"), 2200); }, 500);
