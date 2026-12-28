@@ -960,7 +960,7 @@ function speak(html, done){
   if (window.SND && SND.duck) SND.duck(true); TTS.speak(u);
 }
 function voiceUI(){ const b = $("stVoice"); if (b){ b.classList.toggle("on", voiceOn); b.textContent = voiceOn ? "읽는 중" : "읽어주기"; b.style.display = ""; } }
-function setVoice(on){ voiceOn = on; voiceUI(); if (!voiceOn){ voAudio.pause(); voAudio.onended = voAudio.onerror = null; if (TTS) TTS.cancel(); if (window.SND && SND.duck) SND.duck(false); } if (voiceOn && !auto) setAuto(true); else if (auto) autoRun(); }
+function setVoice(on){ voiceOn = on; window.PBD_VOICE = on; voiceUI(); if (!voiceOn){ voAudio.pause(); voAudio.onended = voAudio.onerror = null; if (TTS) TTS.cancel(); if (window.SND && SND.duck) SND.duck(false); } if (voiceOn && !auto) setAuto(true); else if (auto) autoRun(); }
 // ── 자동 재생: 한 번 누르면 장마다 글을 자막처럼 한두 문장씩 띄우며 끝까지 ──
 let auto = false, autoTimer = null, shortMode = false;
 // 3분 짧게 보기: 장 번호 → 띄울 자막 번호(녹음 번호와 같음)
@@ -1058,7 +1058,7 @@ $("stX").onclick = endStory;
 $("stSnd").onclick = () => { if (!window.SND) return; SND.start(); SND.setMuted(!SND.muted); sndBtn(); };
 function endStory(){ auto = false; shortMode = false; clearTimeout(autoTimer); voAudio.pause(); if (TTS) TTS.cancel(); hideCal(); if (window.SND) SND.setMood("off"); if (window.DS) DS.hide(); clearInterval(hxTimer); if (window.HX) HX.hide(); pvLeave(); hidePhoto(); window.earthFace = null; $("story").classList.remove("show"); document.body.classList.remove("storying"); closeLayers(); clearInterval(liveTimer); showISS = true; cur = -1;
   showToast("자유롭게 둘러보세요. 천체를 누르면 정보가 나와요"); }
-window.startStory = (autoplay, withVoice, short) => { voiceOn = !!withVoice; shortMode = !!short; storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
+window.startStory = (autoplay, withVoice, short) => { voiceOn = !!withVoice; window.PBD_VOICE = voiceOn; shortMode = !!short; storyT0 = Date.now(); if (window.SND) SND.start(); sndBtn();
   auto = !!autoplay; wantNight = false; loadPvPlanes(); document.body.classList.add("storying"); $("story").classList.add("show"); show(0); };
 // 자유 모드에서도 지구를 크게 보면 우주정거장이 보이도록
 showISS = true; loadISS();

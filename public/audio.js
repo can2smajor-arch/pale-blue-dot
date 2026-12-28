@@ -131,6 +131,6 @@ function start(){ init(); if (ctx.state === "suspended") ctx.resume(); started =
 function setMuted(v){ muted = v; try { localStorage.setItem("pbd-mute", v ? "1" : "0"); } catch (e) {} if (ctx) ramp(master.gain, v ? 0 : 0.9, 0.5); }
 document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (started) ctx.resume(); });
 // 읽어주기 중에는 음악을 낮춤
-function duck(on){ if (!ctx || !master || muted) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(on ? 0.32 : 0.9, t, 0.35); }
+function duck(on){ if (!ctx || !master || muted) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(on ? 0.14 : (window.PBD_VOICE ? 0.5 : 0.9), t, 0.35); }   // 말소리가 잘 들리게: 말할 때 음악을 더 낮추고, 읽어 주기 중에는 음악을 늘 조금 낮게
 window.SND = { start, setMood, setMuted, duck, get muted(){ return muted; }, _master: () => master, _ctx: () => ctx };
 })();
