@@ -917,6 +917,14 @@ document.getElementById("startStory").onclick = () => { document.getElementById(
 document.getElementById("autoStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true); };
 document.getElementById("voiceStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true, true); };
 document.getElementById("shortStory").onclick = () => { document.getElementById("intro").remove(); if (window.startStory) window.startStory(true, true, true); };
+// 다른 앱(완도뱃길 등)에서 ?play=short 로 들어오면 첫 화면을 '3분 우주 여행' 단추 하나로 (소리 재생은 한 번 눌러야 시작돼서 자동 시작은 하지 않음)
+if (new URLSearchParams(location.search).get("play") === "short"){
+  const box = document.querySelector("#intro .box");
+  if (box){ for (const el of box.querySelectorAll("button, br")) if (el.id !== "shortStory") el.style.display = "none";
+    const p = box.querySelector("p"); if (p) p.innerHTML = "배 기다리는 동안,<br>노화도 앞바다에서 우주 끝까지<br>3분 동안 다녀와요.";
+    const s = document.getElementById("shortStory"); s.textContent = "▶ 3분 우주 여행 시작"; s.style.cssText = "margin-top:12px;font-size:17px;padding:12px 26px";
+    const n = document.createElement("div"); n.style.cssText = "font-size:12px;color:#8d97ad;margin-top:8px"; n.textContent = "처음 한 번 약 8MB를 받아요"; s.after(n); }
+}
 document.getElementById("start").onclick = () => {
   document.getElementById("intro").remove(); select("earth");
   setTimeout(() => { goStep(1); setTimeout(() => showToast("'더 멀리 ▶'를 누르면 한 단계씩 나가요"), 2200); }, 500);
