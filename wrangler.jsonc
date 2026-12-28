@@ -10,5 +10,6 @@
   },
   "observability": { "enabled": true },
   // 완도 앱들과 같은 이름 아래 주소 (workers.dev 주소도 그대로 열림)
-  "routes": [{ "pattern": "space.wandolab.kr", "custom_domain": true }]
+  "routes": [{ "pattern": "space.wandolab.kr", "custom_domain": true }],
+  "workers_dev": true
 }
