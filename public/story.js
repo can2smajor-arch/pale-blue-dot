@@ -947,7 +947,7 @@ function sayText(html){
   return html.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/(\d)\s*km/g, "$1 킬로미터").replace(/(\d)\s*m\b/g, "$1 미터").replace(/(\d)\s*°/g, "$1도").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
 }
 function speak(html, done){
-  if (!TTS){ done(false); return; }
+  done(false); return;   // 기계 목소리는 쓰지 않음 — 녹음이 안 나오면 자막만 조용히 (2026-12-28 주무관님)
   TTS.cancel(); const u = new SpeechSynthesisUtterance(sayText(html)); u.lang = "ko-KR"; if (koVoice) u.voice = koVoice; u.rate = 0.9; u.pitch = 0.82;   // 차분하고 낮게
   let fin = false; const end = ok => { if (fin) return; fin = true; clearTimeout(guard); if (window.SND && SND.duck) SND.duck(false); done(ok); };
   const guard = setTimeout(() => end(true), Math.max(6000, sayText(html).length * 260));   // onend가 안 오는 기기 대비
@@ -987,7 +987,7 @@ function autoRun(){
       if (voiceOn){ const first = k === 1, t1 = Date.now(), key = voKey(i0, pick[k - 1]);
         const after = ok => { if (!auto || cur !== i0) return; autoTimer = setTimeout(step, ok ? (first ? Math.max(700, lead - 1500) : 900) : Math.max(700, d - (Date.now() - t1))); };
         // 녹음이 있으면 녹음으로, 녹음이 있는 장의 숫자 줄(볼 때마다 바뀜)은 조용히 자막만, 그 밖은 기계 목소리로
-        if (VO.has(key)){ playVO(key, ok => ok ? after(true) : speak(s, after)); return; }
+        if (VO.has(key)){ playVO(key, ok => after(ok)); return; }
         if (VO.size){ after(false); return; }   // 녹음이 없는 줄은 기계 목소리로 바꾸지 않고 자막만 조용히 (목소리가 바뀌면 몰입이 깨짐)
         speak(s, ok => { if (!auto || cur !== i0) return;
           // 목소리가 안 나오면(오류) 글 길이만큼 기다렸다 넘어감
